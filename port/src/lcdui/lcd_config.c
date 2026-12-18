@@ -8,6 +8,7 @@
  *   --fps N             frames presented per second at most (default 60)
  *   --hd <folder>       folder of HD replacement images (default none)
  *   --scale2x 0|1       images without an HD file are enlarged with Scale2x (1, default) or copied (0)
+ *   --mouse 0|1        1: the mouse acts as phone keys (lcd_mouse.c; default), 0: ignored
  *   --script <file>     test script of timed keys and screenshots (lcd_script.c)
  * Paths come only from the command line (a launcher reads them from its settings), never from the code.
  * Reliability: certain (own design).
@@ -18,7 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-LcdConfig lcd_cfg = {240, 320, 2, 2, 0, 0, 60, 1, NULL, NULL};
+LcdConfig lcd_cfg = {240, 320, 2, 2, 0, 0, 60, 1, 1, NULL, NULL};
 
 /* Reads an integer option within [lo, hi]; returns -1 on a bad value. */
 static int int_option(const char *name, int *out, int lo, int hi)
@@ -56,7 +57,8 @@ int lcd_config_load(void)
 {
 	if (screen_option() || int_option("hd-scale", &lcd_cfg.scale, 1, 2) || int_option("window-scale", &lcd_cfg.window_scale, 1, 16)
 		|| int_option("fullscreen", &lcd_cfg.fullscreen, 0, 1) || int_option("hidden", &lcd_cfg.hidden, 0, 2)
-		|| int_option("fps", &lcd_cfg.fps, 1, 1000) || int_option("scale2x", &lcd_cfg.scale2x, 0, 1))
+		|| int_option("fps", &lcd_cfg.fps, 1, 1000) || int_option("scale2x", &lcd_cfg.scale2x, 0, 1)
+		|| int_option("mouse", &lcd_cfg.mouse, 0, 1))
 		return -1;
 	lcd_cfg.hd_dir = rt_option("hd");
 	lcd_cfg.script = rt_option("script");

@@ -19,6 +19,7 @@ life cycle, the remaining stubs and the M3G module.
 | `lcd_image.c`, `lcd_hd.c` | `Image` (PNG decoding, mutable images) and the HD replacements |
 | `lcd_font.c`, `lcd_glyphs.c` | `Font` and the built-in bitmap font |
 | `lcd_keys.c` | key codes, PC mapping, `getGameAction`/`getKeyCode` |
+| `lcd_mouse.c` | the mouse turned into phone keys |
 | `lcd_script.c` | timed test scripts (keys, screenshots, quit) |
 
 PNG decoding and Scale2x come from the M3G module (`m3g_png.c`, `m3g_scale2x.c`), so the engine has one decoder.
@@ -39,6 +40,7 @@ settings.
 | `--fps N` | frames presented per second at most | `60` |
 | `--hd <folder>` | folder of HD replacement images (section 6) | none |
 | `--scale2x 0\|1` | images without an HD file are enlarged with Scale2x (1) or by pixel copies (0) | `1` |
+| `--mouse 0|1` | the mouse acts as phone keys (section 4) | `1` |
 | `--script <file>` | test script (section 9) | none |
 
 **Screen size.** A MIDP 1.0 game that draws on a Nokia `FullCanvas` has no fixed size in its bytecode or manifest: it
@@ -88,6 +90,23 @@ other key, as Nokia phones do. `getKeyCode` returns the arrow or select code of 
 
 Key repeat comes from the operating system and is delivered as `keyRepeated` (`hasRepeatEvents` is true). Pointer
 events are not delivered (`hasPointerEvents` is false).
+
+**Mouse.** The game has no pointer code (no `pointerPressed`, `hasPointerEvents` is false), so the mouse is turned into
+phone keys by `lcd_mouse.c` and the game sees only keys. `--mouse 0` ignores the mouse. Window coordinates are mapped to
+logical pixels with the same integer zoom and centring as the presentation, so window size and F11 do not matter;
+clicks on the black bars are ignored. Press and release are real: the key goes down with the button and up when the
+button is released, wherever the pointer is then.
+
+| Mouse | Phone key |
+|---|---|
+| left click (anywhere except the strip corners below) | −5 select (FIRE): drops the block in a game, confirms in menus |
+| left click in the bottom strip (24 logical pixels), left third | −6 left soft key |
+| left click in the bottom strip, right third | −7 right soft key |
+| right click | −7 right soft key (back) |
+| wheel up / down | −1 / −2, press and release at once (menus) |
+
+The strip is where the game draws the labels of its commands (`class_12.method_208`: small bold font height + 6 pixels, the
+left label at the left corner, the right one at the right corner). The middle third of the strip is still select.
 
 ## 5. Drawing
 
@@ -156,11 +175,15 @@ The M3G stubs leave `bindTarget` empty. The binding (module `port/src/m3g/`, [M3
 ```
 1000 key fire        press and release (80 ms later) a key
 2000 down soft1      press only; "up" releases
+1500 click 120 160     left click at a logical position, released 80 ms later (add "right" for the right button)
+1600 wheel down       one notch of the wheel (down or up)
 9000 shot menu.png   save the screen surface as PNG (in the current folder unless the path says otherwise)
 9100 quit            close as the window's close button would
 ```
 
-Key names: `up down left right fire select soft1 soft2 clear star pound 0`–`9`. With `--hidden 1` no window appears
+Clicks and wheel notches are real SDL events pushed to the window (position mapped back to window pixels), so they test the whole
+mouse path; they are ignored with `--mouse 0`. Key names: `up down left right fire select soft1 soft2 clear star pound
+0`–`9`. With `--hidden 1` no window appears
 and the run does not disturb the desktop; `--hidden 2` opens the real window minimized and not activated (a phone
 in the background: the game receives `hideNotify` and may pause). `--hd-scale 1` gives screenshots at the logical
 size, for comparison with an emulator.

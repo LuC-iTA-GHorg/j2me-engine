@@ -21,6 +21,7 @@ typedef struct LcdConfig {
 	int hidden;           /* no visible window (tests): drawing and screenshots still work */
 	int fps;              /* maximum frames presented per second */
 	int scale2x;          /* images without an HD file: 1 Scale2x, 0 pixel copies */
+	int mouse;            /* 1: the mouse acts as phone keys (lcd_mouse.c), 0: ignored */
 	const char *hd_dir;   /* folder of HD replacement images, or NULL */
 	const char *script;   /* test script (lcd_script.c), or NULL */
 } LcdConfig;
@@ -92,6 +93,14 @@ void lcd_window_toggle_fullscreen(void);
 typedef struct LcdEvent { int type, key; } LcdEvent;
 enum { LCD_EV_PRESS = 1, LCD_EV_RELEASE, LCD_EV_REPEAT, LCD_EV_QUIT, LCD_EV_HIDE, LCD_EV_SHOW };
 int lcd_window_poll(LcdEvent *ev);
+/* Window pixels to logical screen pixels; 0 if the point is outside the screen (black bars). */
+int lcd_window_to_logical(int wx, int wy, int *x, int *y);
+int lcd_window_from_logical(int x, int y, int *wx, int *wy); /* the inverse (centre of the pixel), for the script */
+
+/* Mouse (lcd_mouse.c): the key of a click at a logical position, and the SDL events turned into key events. */
+int lcd_mouse_key(int x, int y, int right_button);
+int lcd_mouse_event(const void *sdl_event, LcdEvent *ev); /* 1 if it produced a key event */
+int lcd_mouse_pending(LcdEvent *ev);                      /* the release that follows a wheel press */
 
 void lcd_set_current(jref displayable);          /* Display.setCurrent: hide/show notifications, repaint */
 jref lcd_current(void);
