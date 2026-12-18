@@ -7,6 +7,7 @@ rem The dist folder contains the game's JAR: do not publish it. Run build.bat fi
 setlocal
 set "ENGINE=%~dp0.."
 if "%GAME_ROOT%"=="" set "GAME_ROOT=%ENGINE%"
+for %%I in ("%GAME_ROOT%") do set "GAME_ROOT=%%~fI"
 if "%GAME_NAME%"=="" ( echo GAME_NAME is not set & exit /b 1 )
 if "%GAME_TITLE%"=="" set "GAME_TITLE=%GAME_NAME%"
 set "BLD=%GAME_ROOT%\build"
