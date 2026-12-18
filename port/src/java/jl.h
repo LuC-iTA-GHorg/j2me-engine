@@ -127,6 +127,8 @@ jlong rt_time_millis(void);
 void rt_platform_sleep(jlong ms);
 /* Called by Thread.sleep / Thread.yield: the MIDP layer installs a hook that pumps events and paints. */
 void rt_set_sleep_hook(void (*hook)(jlong ms));
+/* Registers a service that Thread.sleep / Thread.yield run, on the calling (game) thread, before the sleep hook. */
+void rt_add_sleep_pump(void (*pump)(void));
 void rt_sleep(jlong ms);
 /* Runs the threads started with Thread.start() that have not run yet (cooperative, one at a time). */
 void jl_thread_run_pending(void);

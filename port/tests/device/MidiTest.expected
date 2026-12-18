@@ -1,0 +1,46 @@
+audio/mpeg: MediaException
+garbage: MediaException
+loop count 0: IllegalArgumentException
+control before realize: IllegalStateException
+start after close: IllegalStateException
+created: 100
+duration us: 500000
+content type: audio/midi
+realized: 200
+prefetched: 300
+volume control: true
+set level 50: 50
+set level 150: 100
+set level -5: 0
+-- play once
+started: 400
+event: started
+event: endOfMedia
+ended in time: true
+after end: 300
+media time at the end: 500000
+-- restart from the listener, twice
+event: started
+event: endOfMedia
+event: started
+event: endOfMedia
+event: started
+event: endOfMedia
+after restarts: 300
+-- three passes
+event: started
+event: endOfMedia
+three passes in time: true
+-- stop and resume
+event: started
+stopped: 300
+held in the middle: true
+event: stopped
+time held: true
+event: started
+event: endOfMedia
+resumed and ended: 300
+-- close
+closed: 0
+event: closed
+callbacks only inside sleep: true

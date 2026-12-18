@@ -1,0 +1,32 @@
+-- run 1
+first start: RecordStoreNotFoundException
+records: 0
+next id: 1
+id a: 1
+id b: 2
+id c: 3
+empty id: 4
+records: 4
+next id: 5
+bravo!
+charlie
+size 3: 7
+copied: 6
+buf[1]: 98
+BRAVO-NEW
+records: 3
+next id: 5
+record 1: InvalidRecordIDException
+add out of range: ArrayIndexOutOfBoundsException
+delete while open: RecordStoreException
+closed: RecordStoreNotOpenException
+empty name: IllegalArgumentException
+long name: IllegalArgumentException
+nothing to delete
+save id: 1
+nothing to delete
+save id: 1
+save id: 1
+store persist
+store settings
+store towermode

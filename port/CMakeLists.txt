@@ -56,4 +56,8 @@ add_library(j2me_rt STATIC
 target_include_directories(j2me_rt PUBLIC src/rt src/java src/midp)
 j2me_warnings(j2me_rt)
 
+# MMAPI, RMS and DeviceControl (src/media, src/rms, src/device), with optional SDL2 audio and TinySoundFont.
+include(cmake/media.cmake)
+j2me_add_media(j2me_rt)
+
 include(cmake/j2me.cmake)
