@@ -38,7 +38,8 @@ Triangles are transformed, clipped, culled and queued; `m3g_release_target` sort
   and replaced by the given transform; descendants use their own transforms; alpha factors multiply down the tree.
 * **Depth**: SDL has no depth buffer, so triangles are sorted back to front (painter's algorithm) per layer.
   Inside a layer, opaque triangles (blending REPLACE) are drawn before blended ones.
-* **Clipping**: Sutherland-Hodgman against the six clip planes (the near plane included).
+* **Clipping**: Sutherland-Hodgman against the six clip planes (the near plane included). A crossing edge is always
+  interpolated from its inside vertex, so two triangles sharing it get the same point and no crack opens between them.
 * **Culling**: back, front or none, from `PolygonMode`; triangle strips alternate their winding.
 * **Texturing**: Texture2D functions REPLACE (vertex color ignored) and MODULATE (texture times vertex color and alpha).
   DECAL, BLEND and ADD are read but drawn as MODULATE. Wrapping modes are read, but coordinates outside 0..1 are not tiled
@@ -153,7 +154,7 @@ the two readings give the same frame.
 | `textures` | writes the textures and checks the HD file names against run-time Scale2x |
 | `scene FILE OUT.png` | renders a scene description (camera, meshes, clip) |
 | `diff`, `side`, `zoom`, `bbox` | compare two PNGs: difference image, side by side, enlarged crop, silhouette box |
-| `selftest` | zlib section and matrix inverse tests |
+| `selftest` | zlib section, matrix inverse and clipped shared edges (no cracks) |
 
 Build (MSVC, SDL2 2.30):
 
