@@ -68,7 +68,8 @@ The synthesizer needs a General MIDI SoundFont (a `.sf2` file). It is **not** pa
 | SHA-256 | `9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe` |
 | License | GeneralUser GS License v2.0 (free to use, also in commercial software; the license text must stay with redistributed copies) |
 
-A build or setup script downloads it, checks the SHA-256 and stores it as `tools/soundfont/GeneralUser-GS.sf2`
+`tools\setup_tools.bat build` (also run by `build.bat` when a file is missing) downloads it after asking, checks the SHA-256 and stores it as
+`tools/soundfont/GeneralUser-GS.sf2`
 (`/tools/soundfont/*.sf2` is git-ignored).
 
 **Lookup order** (`media_font.c`), first file that loads wins:
@@ -89,7 +90,8 @@ SoundFont was loaded.
 
 `port/third_party/tsf.h` is a single-header library (MIT) compiled unmodified by `src/media/tsf_impl.c`. It
 is not committed: its size breaks the module-length rule. [port/third_party/README.md](../port/third_party/README.md)
-has the exact version, URL and SHA-256. Without it CMake prints `third_party/tsf.h not found: silent
+has the exact version, URL and SHA-256; `tools\setup_tools.bat build` downloads it (hash checked) into `port/third_party/`. Without it CMake prints
+`third_party/tsf.h not found: silent
 synthesizer` and builds `synth_none.c`.
 
 ## 4. Events on the game thread

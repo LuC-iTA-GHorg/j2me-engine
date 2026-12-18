@@ -71,8 +71,10 @@ if "%J2ME_TOOLS%"=="" set "J2ME_TOOLS=%ENGINE%\tools"
 set "NEED="
 if not exist "%J2ME_TOOLS%\w64devkit\bin\gcc.exe" set "NEED=1"
 if not exist "%J2ME_TOOLS%\SDL2\x86_64-w64-mingw32\bin\SDL2.dll" set "NEED=1"
+if not exist "%ENGINE%\port\third_party\tsf.h" set "NEED=1"
+if not exist "%J2ME_TOOLS%\soundfont\GeneralUser-GS.sf2" set "NEED=1"
 if defined NEED (
-	echo Build tools missing in !J2ME_TOOLS!: running tools\setup_tools.bat build
+	echo Build tools, tsf.h or SoundFont missing in !J2ME_TOOLS!: running tools\setup_tools.bat build
 	call "%ENGINE%\tools\setup_tools.bat" build || exit /b 1
 )
 call "%ENGINE%\tools\env.bat"

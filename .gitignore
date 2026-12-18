@@ -17,6 +17,7 @@
 /tools/SDL2/
 /tools/jdk/
 /tools/soundfont/*.sf2
+/tools/freej2me/
 
 # Local configuration (paths of your own PC), never versioned; models are settings/*.example.txt
 settings/*
@@ -43,4 +44,3 @@ desktop.ini
 
 # TinySoundFont is fetched, not versioned (port/third_party/README.md, docs/AUDIO.md)
 /port/third_party/tsf.h
-/tools/freej2me/

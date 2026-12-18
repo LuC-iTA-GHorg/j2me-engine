@@ -32,7 +32,8 @@ game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_m
 - CMake, C11. `build.bat` builds with the portable GCC of w64devkit (default) or with MSVC 2022 (`build.bat msvc`);
   `cmake/warnings.cmake` puts every target at `/W4` (MSVC) or `-Wall -Wextra` (GCC): both build without warnings.
 - `tools/setup_tools.bat` downloads the portable tools into `tools/` after listing URL, size and SHA-256 of each
-  file and asking; it checks every hash before unpacking. `tools/env.bat` puts them on the `PATH`.
+  file and asking; it checks every hash before unpacking (groups `build`, `test`, `compare`; `tsf.h` goes to `port/third_party/`). `tools/env.bat`
+  puts them on the `PATH`.
 - `port/CMakeLists.txt` builds `j2c` and the static library `j2me_rt` (runtime and Java library). When CMake
   finds SDL2 (`SDL2_DIR` set to the folder of `SDL2Config.cmake`, or `CMAKE_PREFIX_PATH`), it also builds `m3g`
   and `j2me_midp` (MIDlet lifecycle, lcdui, M3G classes), linked with `SDL2::SDL2`. The DEFLATE decoder

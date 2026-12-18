@@ -5,7 +5,8 @@
 | `tsf.h` | TinySoundFont (Bernhard Schelling), MIDI synthesis with a SoundFont | MIT (text in the header of the file) | no |
 
 `tsf.h` is a single-header library that the engine compiles unmodified (`src/media/tsf_impl.c`). It is **not
-committed** (its size breaks the module-length rules of this repository): the build scripts fetch it, and a build
+committed** (its size breaks the module-length rules of this repository): `tools\setup_tools.bat build` fetches it (`build.bat` runs it when `tsf.h`
+is missing; the hash is checked), and a build
 without it still works, with a silent synthesizer (`cmake/media.cmake`). To fetch it by hand:
 
 | | |

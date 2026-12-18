@@ -44,9 +44,10 @@ cd j2me-engine
 build.bat
 ```
 
-The first time, `tools\setup_tools.bat` lists what it is going to download (w64devkit with GCC, CMake and Ninja,
-and SDL2), with URL, size and SHA-256 of every file, asks for confirmation and checks each hash before
-unpacking. Everything goes into `tools\` (ignored by git); nothing is installed on the system.
+The first time, `tools\setup_tools.bat` lists what it is going to download (w64devkit with GCC, CMake and Ninja, SDL2, the SoundFont and `tsf.h`;
+with no `-Only` also FreeJ2ME-Plus (group `compare`), a nightly whose hash changes at every build, so it needs a manual update), with URL, size and SHA-256 of
+every file, asks for confirmation and checks each hash before
+unpacking. Everything goes into `tools\` (`tsf.h` into `port\third_party\`; all ignored by git); nothing is installed on the system.
 `build.bat` builds the translator `j2c` and the runtime into `build\engine\` and runs the tests; GCC
 (`-Wall -Wextra`) and MSVC (`/W4`) both build without warnings. Options: `debug`, `clean`, `msvc`; after
 switching between `msvc` and GCC run `build.bat clean` first.
