@@ -8,6 +8,12 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 include(cmake/warnings.cmake)
 
+# The one DEFLATE decoder of the engine (RFC 1951): JAR entries for j2c and the runtime, zlib sections and PNG data for
+# the M3G module (src/m3g/CMakeLists.txt defines the same target when it is built alone, as by tools/m3gview).
+add_library(j2me_inflate STATIC src/jar/inflate.c)
+target_include_directories(j2me_inflate PUBLIC src/jar)
+j2me_warnings(j2me_inflate)
+
 add_executable(j2c
     tools/j2c/main.c
     tools/j2c/classfile.c
@@ -21,8 +27,8 @@ add_executable(j2c
     tools/j2c/emit_class.c
     tools/j2c/emit_header.c
     src/jar/zip.c
-    src/jar/inflate.c
 )
+target_link_libraries(j2c PRIVATE j2me_inflate)
 j2me_warnings(j2c)
 
 # The Java runtime: core (rt), java.lang / java.util / java.io (java), resources of the JAR (jar). It has no
@@ -47,13 +53,13 @@ add_library(j2me_rt STATIC
     src/java/jio_data_in.c
     src/java/jio_output.c
     src/jar/zip.c
-    src/jar/inflate.c
 )
 target_include_directories(j2me_rt PUBLIC src/rt src/java src/midp)
+target_link_libraries(j2me_rt PUBLIC j2me_inflate)
 j2me_warnings(j2me_rt)
 
 # MIDP on SDL2: the MIDlet launcher, lcdui (window, Graphics, Image with HD, Font, keys, FullCanvas) and the M3G
-# classes, still a stub. PNG decoding and Scale2x come from the M3G module. Built only
+# classes bound to the M3G module (src/m3gbind). PNG decoding and Scale2x come from the M3G module. Built only
 # when SDL2 is found (-DSDL2_DIR=<folder with sdl2-config.cmake>): games need it, the translator tests do not.
 find_package(SDL2 QUIET)
 if(SDL2_FOUND)
@@ -61,7 +67,10 @@ if(SDL2_FOUND)
     add_subdirectory(src/m3g)
     add_library(j2me_midp STATIC
         src/midp/midlet.c
-        src/midp/stub_m3g.c
+        src/m3gbind/m3gb_object.c
+        src/m3gbind/m3gb_scene.c
+        src/m3gbind/m3gb_transform.c
+        src/m3gbind/m3gb_graphics3d.c
         src/lcdui/lcd_config.c
         src/lcdui/lcd_display.c
         src/lcdui/lcd_font.c
@@ -76,7 +85,7 @@ if(SDL2_FOUND)
         src/lcdui/lcd_script.c
         src/lcdui/lcd_window.c
     )
-    target_include_directories(j2me_midp PUBLIC src/lcdui)
+    target_include_directories(j2me_midp PUBLIC src/lcdui src/m3gbind)
     target_link_libraries(j2me_midp PUBLIC j2me_rt m3g SDL2::SDL2)
     j2me_warnings(j2me_midp)
 endif()

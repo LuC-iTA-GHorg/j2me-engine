@@ -1,7 +1,7 @@
 /*
  * midp.h - layouts of the MIDP / Nokia classes that game classes may extend or that several modules share
  * (their structs start the struct of the game class), and the MIDlet launcher. lcdui is implemented in
- * src/lcdui/; m3g, media and rms are still stubs (stub_*.c).
+ * src/lcdui/, m3g in src/m3gbind/, media and rms in src/media/ and src/rms/.
  * Reliability: certain (own design).
  */
 #ifndef J2ME_MIDP_H

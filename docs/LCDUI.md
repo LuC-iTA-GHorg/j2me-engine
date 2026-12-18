@@ -155,18 +155,20 @@ the target size (screens below 220 pixels use the smaller set):
 `FACE_MONOSPACE` gives every character the same advance with the glyph centred in it (bold does not change it). Soft
 key labels and commands are drawn by the game itself on a `FullCanvas`; `Command` objects are kept but never shown.
 
-## 8. 3D: how `Graphics3D.bindTarget(Graphics)` will get its target
+## 8. 3D: how `Graphics3D.bindTarget(Graphics)` gets its target
 
-The M3G stubs leave `bindTarget` empty. The binding (module `port/src/m3g/`, [M3G.md](M3G.md)) will:
+`port/src/m3gbind/m3gb_graphics3d.c` ([M3G.md](M3G.md), section «Java binding»):
 
-1. take `LCD_GR(g)->target`, the `LcdSurface` of the screen or of a mutable image: `w`, `h` in device pixels, `scale`,
+1. takes `LCD_GR(g)->target`, the `LcdSurface` of the screen or of a mutable image: `w`, `h` in device pixels, `scale`,
    `px` as ARGB8888;
-2. wrap it once per surface in an `SDL_Surface` (`SDL_CreateRGBSurfaceWithFormatFrom(px, w, h, 32, w * 4,
-   SDL_PIXELFORMAT_ARGB8888)`) and an SDL software renderer (`SDL_CreateSoftwareRenderer`), kept until the surface is
-   freed, and give that renderer to `m3g_renderer_create`;
-3. call `m3g_bind_target(r, x, y, w, h, scale)` with the `Graphics` clip in logical pixels, translated by the
-   `Graphics` origin, so the 3D frame respects clip and translation; `releaseTarget` calls `m3g_release_target`,
-   which draws into `px` directly. The next `present` shows it with the 2D drawing.
+2. wraps it in an `SDL_Surface` (`SDL_CreateRGBSurfaceWithFormatFrom`) and an SDL software renderer
+   (`SDL_CreateSoftwareRenderer`), kept while the same surface is bound again (the game binds only the screen); a
+   different surface gets a new renderer, after the texture caches of every loaded M3G file are dropped, because
+   SDL frees the textures of a renderer with it;
+3. calls `m3g_bind_target(r, x, y, w, h, scale)` with the `Graphics` clip in logical pixels (`lcd_graphics_clip`:
+   translation applied, intersected with the surface), so the 3D frame respects clip and translation;
+   `releaseTarget` calls `m3g_release_target`, which draws into `px` directly. The next `present` shows it with the
+   2D drawing. HD textures follow the lcdui options: folder `--hd`, Scale2x on unless `--scale2x 0`.
 
 ## 9. Test scripts and screenshots
 

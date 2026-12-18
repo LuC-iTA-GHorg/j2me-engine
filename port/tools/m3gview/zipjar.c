@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "m3g_inflate.h"
+#include "inflate.h"
 
 static uint32_t u16(const uint8_t *p)
 {
@@ -62,7 +62,7 @@ static uint8_t *extract(const uint8_t *z, size_t zn, const uint8_t *cd, size_t *
         return NULL;
     }
     if ((method == 0 && csize == usize && (memcpy(out, lh, usize), 1)) ||
-        (method == 8 && m3g_inflate_raw(lh, csize, out, usize) == 0)) {
+        (method == 8 && inflate_raw(lh, csize, out, usize) == (long)usize)) {
         *size = usize;
         return out;
     }

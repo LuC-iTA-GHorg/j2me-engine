@@ -43,3 +43,4 @@ desktop.ini
 
 # TinySoundFont is fetched, not versioned (port/third_party/README.md, docs/AUDIO.md)
 /port/third_party/tsf.h
+/tools/freej2me/

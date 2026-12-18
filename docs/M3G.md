@@ -1,7 +1,8 @@
 # M3G (JSR-184) module
 
 The module lives in `port/src/m3g/`. It is a standalone C library (`m3g`) with its own C API (`m3g.h`). It does not depend on the
-Java runtime: the Java classes of `javax.microedition.m3g` bind to these functions. The only dependency is SDL2.
+Java runtime: the Java classes of `javax.microedition.m3g` bind to these functions. Dependencies: SDL2 and the DEFLATE decoder
+of the engine (`src/jar/inflate.c`).
 
 Source of truth: the JSR-184 v1.1 specification. Nothing is copied from any game.
 
@@ -16,7 +17,7 @@ Source of truth: the JSR-184 v1.1 specification. Nothing is copied from any game
 | Part | Status |
 | --- | --- |
 | Header, 12-byte identifier, file size check | supported |
-| Sections: uncompressed (scheme 0) and zlib (scheme 1), Adler-32 checked | supported (own inflate decoder, no zlib dependency) |
+| Sections: uncompressed (scheme 0) and zlib (scheme 1), Adler-32 checked | supported (the inflate decoder of the engine, no zlib dependency) |
 | External references (type 255) | read and skipped |
 | Object3D (userID), Transformable, Node base data | supported |
 | Image2D: all formats (ALPHA, LUMINANCE, LUMINANCE_ALPHA, RGB, RGBA), palettes | supported, decoded to RGBA |
@@ -37,7 +38,8 @@ Triangles are transformed, clipped, culled and queued; `m3g_release_target` sort
   and replaced by the given transform; descendants use their own transforms; alpha factors multiply down the tree.
 * **Depth**: SDL has no depth buffer, so triangles are sorted back to front (painter's algorithm) per layer.
   Inside a layer, opaque triangles (blending REPLACE) are drawn before blended ones.
-* **Clipping**: Sutherland-Hodgman against the six clip planes (the near plane included).
+* **Clipping**: Sutherland-Hodgman against the six clip planes (the near plane included). A crossing edge is always
+  interpolated from its inside vertex, so two triangles sharing it get the same point and no crack opens between them.
 * **Culling**: back, front or none, from `PolygonMode`; triangle strips alternate their winding.
 * **Texturing**: Texture2D functions REPLACE (vertex color ignored) and MODULATE (texture times vertex color and alpha).
   DECAL, BLEND and ADD are read but drawn as MODULATE. Wrapping modes are read, but coordinates outside 0..1 are not tiled
@@ -97,11 +99,43 @@ Java binding map: `Loader.load` -> `m3g_load`; `Object3D.find` -> `m3g_find`; `G
 `m3g_render`; `Camera.setPerspective` -> `m3g_camera_set_perspective`; `Appearance.setMaterial`, `Texture2D.setBlending`,
 `Texture2D.setWrapping` -> the three setters of `m3g.h`.
 
+## Java binding (`port/src/m3gbind/`)
+
+The classes of `javax.microedition.m3g` are native classes of the runtime (ABI: [ENGINE.md](ENGINE.md), section 10) on
+top of this module. Provided: every member that `j2c --list-externals` reports for the target game, plus
+`Object3D.getUserID`.
+
+| Java | Native |
+| --- | --- |
+| `Loader.load(String)` | JAR resource, `m3g_load`; root-level objects (`M3GFile.roots`); `IOException` if missing or malformed |
+| `Object3D.find`, `getUserID` | `m3g_find`, `user_id` |
+| `Mesh.getSubmeshCount`, `getAppearance` | `nsub`, `sub[i].appearance` (`IndexOutOfBoundsException` outside 0..n-1) |
+| `Appearance.getTexture`, `setMaterial` | `tex[i]`, `m3g_appearance_set_material` |
+| `Texture2D.setBlending`, `setWrapping` | the setters of `m3g.h`; values outside the constants: `IllegalArgumentException` |
+| `Camera()`, `setPerspective`, `getProjection` | `m3g_camera_create`, `_set_perspective`, `m3g_camera_projection`; returns the type |
+| `Background()`, `setColorClearEnable`, `setDepthClearEnable` | `m3g_background_create`, the two flags |
+| `Transform` | a 4x4 matrix (`m3g_math.c`): `set`, `setIdentity`, `invert`, `transform(float[])`, `postRotate`, `postTranslate` |
+| `Graphics3D` `bindTarget`, `clear`, `setCamera`, `render`, `releaseTarget` | lcdui surface ([LCDUI.md](LCDUI.md), §8), `m3g_*` calls |
+| `Graphics3D.resetLights` | nothing to do: lights are not provided |
+
+**Objects under the GC.** Every `Object3D` is a wrapper `{holder, link, obj}`. The objects of a loaded file belong to its
+`M3GFile`; a hidden holder object owns the file and an `Object3D[]` with one wrapper per object, made on first use, so a
+native object always gives the same Java object (`==`, `Hashtable` keys). Every wrapper points to its holder: the file is
+freed by the holder's finalizer when no wrapper of it is reachable. `Camera` and `Background` made with `new` own their
+native object and free it in the finalizer. `link` keeps alive an object set by the API (`setMaterial`); `Graphics3D`
+keeps the bound `Graphics` and the current `Camera`.
+
+**Not provided** (the target game does not use them): `Image2D` as a render target, `setViewport`, lights, picking,
+animation, the getters and setters not listed above, `Loader.load(byte[], int)`. `MorphingMesh` and `SkinnedMesh` are
+read as nodes only, so they have no submeshes here. `bindTarget` uses the clip of the `Graphics` as viewport (the module
+design above); the javadoc text was not at hand to confirm it, and for the target game, whose clip is the whole screen,
+the two readings give the same frame.
+
 ## Files
 
 | File | Role |
 | --- | --- |
-| `m3g_inflate.c` | DEFLATE/zlib decoder, Adler-32 |
+| `m3g_inflate.c` | zlib wrapper and Adler-32 on the DEFLATE decoder of the engine (`src/jar/inflate.c`, library `j2me_inflate`) |
 | `m3g_png.c` | PNG reader (all color types and depths) and writer |
 | `m3g_load.c`, `m3g_parse_*.c` | file structure and per-class parsers |
 | `m3g_scene.c`, `m3g_math.c` | scene helpers, 4x4 matrices |
@@ -120,7 +154,7 @@ Java binding map: `Loader.load` -> `m3g_load`; `Object3D.find` -> `m3g_find`; `G
 | `textures` | writes the textures and checks the HD file names against run-time Scale2x |
 | `scene FILE OUT.png` | renders a scene description (camera, meshes, clip) |
 | `diff`, `side`, `zoom`, `bbox` | compare two PNGs: difference image, side by side, enlarged crop, silhouette box |
-| `selftest` | zlib section and matrix inverse tests |
+| `selftest` | zlib section, matrix inverse and clipped shared edges (no cracks) |
 
 Build (MSVC, SDL2 2.30):
 

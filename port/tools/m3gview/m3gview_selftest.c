@@ -12,6 +12,7 @@
 
 #include "m3g_inflate.h"
 #include "m3gview.h"
+#include "m3g_renderer.h"
 
 static void put32(uint8_t *p, uint32_t v)
 {
@@ -73,6 +74,50 @@ static int check_inverse(void)
     return 0;
 }
 
+/* Two triangles that share an edge crossing the plane x = w must get the very same clipped point on it, or a crack
+ * opens between them on the screen (both walk the edge, in opposite directions). 1000 pseudo-random edges. */
+static float rnd(uint32_t *s)
+{
+    *s = *s * 1664525u + 1013904223u;
+    return (float)(*s >> 8) / 16777216.0f;
+}
+
+static int seam_case(uint32_t *s)
+{
+    M3GVert t1[3], t2[3], o1[M3G_POLY_MAX], o2[M3G_POLY_MAX];
+    int n1, n2, i, j, found = 0;
+    memset(t1, 0, sizeof t1);
+    memset(t2, 0, sizeof t2);
+    for (i = 0; i < 3; i++) {
+        t1[i].clip[0] = i == 1 ? 2.0f + 3.0f * rnd(s) : -0.9f + 1.4f * rnd(s); /* vertex 1 beyond x = w */
+        t1[i].clip[1] = rnd(s) - 0.5f;
+        t1[i].clip[2] = rnd(s) - 0.5f;
+        t1[i].clip[3] = 1.0f + 0.5f * rnd(s);
+    }
+    t2[0] = t1[1];      /* the shared edge 0-1, walked as 1-0 by the second triangle */
+    t2[1] = t1[0];
+    t2[2] = t1[2];
+    t2[2].clip[1] = -t2[2].clip[1] - 0.6f;
+    n1 = m3g_clip_polygon(t1, 3, o1);
+    n2 = m3g_clip_polygon(t2, 3, o2);
+    for (i = 0; i < n1; i++) {
+        for (j = 0; j < n2; j++) {
+            found += !memcmp(o1[i].clip, o2[j].clip, sizeof o1[i].clip);
+        }
+    }
+    return found >= 2;  /* vertex 0 and the clipped point of the shared edge */
+}
+
+static int check_clip_seam(void)
+{
+    uint32_t s = 12345u;
+    int bad = 0;
+    for (int k = 0; k < 1000; k++) {
+        bad += !seam_case(&s);
+    }
+    return bad;
+}
+
 int selftest(const uint8_t *data, size_t size)
 {
     size_t zsize = 0;
@@ -80,6 +125,7 @@ int selftest(const uint8_t *data, size_t size)
     M3GFile *a = NULL, *b = NULL;
     char err[200];
     int rc = 0;
+    int seam;
     if (m3g_load(data, size, &a, err, sizeof err) != 0 || !z || m3g_load(z, zsize, &b, err, sizeof err) != 0) {
         printf("selftest: load failed: %s\n", err);
         rc = 1;
@@ -94,6 +140,13 @@ int selftest(const uint8_t *data, size_t size)
         rc = 1;
     } else {
         printf("selftest: matrix inverse ok\n");
+    }
+    seam = check_clip_seam();
+    if (seam) {
+        printf("selftest: clipped shared edge FAILED in %d of 1000 cases (crack between triangles)\n", seam);
+        rc = 1;
+    } else {
+        printf("selftest: clipped shared edge ok\n");
     }
     m3g_file_free(a);
     m3g_file_free(b);

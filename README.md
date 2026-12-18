@@ -12,8 +12,8 @@ build time, and the runtime provides the libraries the game calls. No emulator, 
 **In development.** The translator and the Java runtime work: `j2c` translates a whole MIDlet JAR, the output
 builds at `/W4` (MSVC) and `-Wall -Wextra` (GCC) without warnings, and the test classes in `port\tests\` print the same output as `java`.
 The lcdui module opens an SDL2 window and draws the game's screens ([docs/LCDUI.md](docs/LCDUI.md)); sound (MIDI on a
-SoundFont), record stores and `DeviceControl` work ([docs/AUDIO.md](docs/AUDIO.md)); 3D is still a stub that draws nothing
-(see [docs/ENGINE.md](docs/ENGINE.md)).
+SoundFont), record stores and `DeviceControl` work ([docs/AUDIO.md](docs/AUDIO.md)); the M3G (JSR-184) classes are bound to
+the engine's own M3G loader and software renderer ([docs/M3G.md](docs/M3G.md)).
 The first game that drives the work is a port of *Tower Bloxx* (see `tower-bloxx-j2me-port`); the engine is meant to be
 usable by other MIDP 2.0 games later.
 
