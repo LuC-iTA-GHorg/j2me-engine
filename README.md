@@ -11,7 +11,8 @@ build time, and the runtime provides the libraries the game calls. No emulator, 
 
 **In development.** The translator and the Java runtime work: `j2c` translates a whole MIDlet JAR, the output
 builds at `/W4` together with the runtime, and the test classes in `port\tests\` print the same output as `java`.
-Graphics, 3D, sound and record stores are still stubs that do nothing (see [docs/ENGINE.md](docs/ENGINE.md)).
+Sound (MIDI on a SoundFont), record stores and `DeviceControl` work ([docs/AUDIO.md](docs/AUDIO.md)); graphics and 3D
+are still stubs that do nothing (see [docs/ENGINE.md](docs/ENGINE.md)).
 The first game that drives the work is a port of *Tower Bloxx* (see `tower-bloxx-j2me-port`); the engine is meant to be
 usable by other MIDP 2.0 games later.
 
@@ -33,8 +34,8 @@ usable by other MIDP 2.0 games later.
 |---|---|
 | `port\src\` | the runtime (C11 + SDL2), one module per task |
 | `port\tools\` | the bytecode-to-C translator |
-| `port\tests\` | own Java test classes and the script that compares their translation with `java` |
-| `docs\` | technical documents of the engine ([ENGINE.md](docs/ENGINE.md): architecture and native ABI) |
+| `port\tests\` | own Java test classes and the scripts that compare their translation with `java` or run the native and device tests |
+| `docs\` | technical documents of the engine ([ENGINE.md](docs/ENGINE.md): architecture and native ABI; [AUDIO.md](docs/AUDIO.md)) |
 
 ## Using the engine from a game repository
 
@@ -47,7 +48,8 @@ the game, and compiled together with the engine; it is never stored in a reposit
 | Component | License | Use |
 |---|---|---|
 | SDL2 | zlib | window, input, audio output, 2D drawing |
-| TinySoundFont | MIT | MIDI synthesis with a SoundFont |
+| TinySoundFont | MIT | MIDI synthesis with a SoundFont (fetched, not committed) |
+| GeneralUser GS | GeneralUser GS License | the SoundFont, downloaded by the build ([docs/AUDIO.md](docs/AUDIO.md)) |
 | w64devkit (GCC) | Unlicense (tools); GCC runtime exceptions | portable compiler downloaded on request |
 
 ## License

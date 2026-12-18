@@ -12,8 +12,10 @@ class such as `javax/microedition/lcdui/Graphics`.
 | JAR reader | `port/src/jar/` | ZIP directory and an own raw-inflate decoder (RFC 1951); used by `j2c` and at run time for resources |
 | Core runtime | `port/src/rt/` | objects, arrays, classes, GC, exceptions, dispatch, Java arithmetic, startup |
 | Java library | `port/src/java/` | `java.lang`, `java.util`, `java.io` implemented in C |
-| MIDP and devices | `port/src/midp/` | MIDlet lifecycle; for now **stubs** of lcdui, M3G, MMAPI, RMS and Nokia classes |
-| Tests | `port/tests/` | own Java test classes, translated and compared with the output of `java` |
+| MIDP | `port/src/midp/` | MIDlet lifecycle; for now **stubs** of lcdui and M3G (`stub_*.c`) |
+| Sound | `port/src/media/` | MMAPI: MIDI players, sequencer, TinySoundFont, SDL2 audio ([AUDIO.md](AUDIO.md)) |
+| Record stores, devices | `port/src/rms/`, `port/src/device/` | `RecordStore` in files, `DeviceControl` (section 12) |
+| Tests | `port/tests/` | own Java test classes translated and compared with `java`; native and device tests (section 13) |
 
 The game is never interpreted. At build time `j2c` translates the user's JAR into C in a build folder (that
 output is derived from the game and is never committed), and CMake compiles it together with the runtime.
@@ -239,6 +241,10 @@ and present the screen during each `sleep`. This matches the usual game structur
 sleeps every frame) and keeps the GC and the runtime free of locks. A game that waits for another thread
 in a busy loop without sleeping would not progress: none is known so far.
 
+`rt_add_sleep_pump(fn)` registers a service (up to four) that runs on the game thread at every `sleep` and
+`yield`, before the sleep hook. The sound module uses it to deliver `PlayerListener` events where a MIDP
+callback would run ([AUDIO.md](AUDIO.md), section 4); the audio thread itself never enters Java.
+
 ## 10. Native ABI
 
 A system class is implemented in C by any module of the runtime (or of a game repository): its methods are
@@ -326,10 +332,10 @@ that hold references are registered once with `rt_root_add`.
 
 ## 11. Stubs and limits
 
-The modules in `port/src/midp/` named `stub_*.c` implement only enough of lcdui, M3G, MMAPI, RMS and the
-Nokia classes for a game to link and run headless: drawing does nothing, images keep only their size (read
-from the PNG header), players and record stores are empty, `Loader.load` returns no objects. The real
-modules will replace them one file at a time with the same ABI.
+The modules in `port/src/midp/` named `stub_*.c` implement only enough of lcdui and M3G for a game to link
+and run headless: drawing does nothing, images keep only their size (read from the PNG header), `Loader.load`
+returns no objects. The real modules replace them one file at a time with the same ABI. MMAPI
+([AUDIO.md](AUDIO.md)), RMS and DeviceControl (section 12) are real.
 
 | Limit | Status |
 |---|---|
@@ -338,8 +344,41 @@ modules will replace them one file at a time with the same ABI.
 | screen size reported by the stubs | 176×208 (`MIDP_STUB_WIDTH/HEIGHT`), to be confirmed with the real lcdui |
 | `float`/`double` to text (`String.valueOf(float)`, `append(F)`) | not provided: the game does not use it |
 | reflection | only `getClass().getName()`, `Class.forName` is absent |
+| sound | MIDI only, no `Long` in event data, no tone or WAV players ([AUDIO.md](AUDIO.md), section 6) |
+| record stores | no `RecordEnumeration` and its helpers; 4 MiB of data per store |
+| vibration | no-op until a handler is installed (section 12) |
 
-## 12. Tests
+## 12. Record stores (RMS) and device control
+
+`javax.microedition.rms.RecordStore` lives in `port/src/rms/`; `com.nokia.mid.ui.DeviceControl` in
+`port/src/device/`. The MIDP rules are followed, including the exceptions: the first `openRecordStore(name,
+false)` of a game throws `RecordStoreNotFoundException` (games use this to detect their first start), a closed
+store throws `RecordStoreNotOpenException`, an unknown id `InvalidRecordIDException`, a store over 4 MiB
+`RecordStoreFullException`. Not provided: `RecordEnumeration`, `RecordFilter`, `RecordComparator`,
+`RecordListener` (no game seen so far uses them; a missing one fails at link time).
+
+| Module | Task |
+|---|---|
+| `rms_store.c` | the store in memory: records with ids that start at 1 and are never reused, version, modification time |
+| `rms_file.c` | file format `J2RS` (CRC-32) and the **atomic save**: written to `<name>.tmp`, flushed, renamed over the old file |
+| `rms_names.c` | store name to file name: `rs_` + the name with every byte that is not a letter, digit, `-` or `_` as `%XX` + `.rms` (`CON` is harmless) |
+| `rms_suite.c`, `rms_os.c` | where the files live (below); the only module that knows Windows: folders, UTF-8 names, replace, flush |
+| `rms_java.c`, `rms_records.c` | the Java class on top of the above; a store opened twice is one object in memory (changes are visible in both) |
+
+**Where the files are.** As on a phone, record stores belong to a MIDlet suite, so two games with a store
+called `settings` do not meet and a new version of a game keeps its saves:
+`<data folder>/<MIDlet-Vendor> <MIDlet-Name>/rms/rs_<store>.rms`. Vendor and name come from the manifest of the
+JAR (a test program without one uses `default`). The data folder is the per-user application data folder,
+`%APPDATA%\j2me-engine` on Windows (`$XDG_DATA_HOME` or `~/.local/share/j2me-engine` elsewhere): it survives updates of the program and is never inside a
+repository. The environment variable `J2ME_DATADIR` replaces it (tests, portable installs). Every change is
+written to disk before the call returns, so closing the window or killing the process loses nothing.
+
+**DeviceControl.** `startVibra(freq, ms)`, `stopVibra()` and `setLights(num, level)` check their arguments as
+the Nokia UI API does and call a handler installed with `device_set_vibra_handler` /
+`device_set_lights_handler` (`port/src/device/device.h`). With no handler (the default) they do nothing:
+vibration is a no-op. The one place to attach a gamepad rumble is `device_set_vibra_handler`.
+
+## 13. Tests
 
 `port/tests/run-tests.ps1 -Jdk <JDK folder>` compiles every `port/tests/java/*.java` with `javac --release 8`,
 runs it with `java`, translates it with `j2c --main`, builds it at `/W4` and compares the two outputs line
@@ -347,3 +386,13 @@ by line. The classes cover arithmetic and overflow, conversions, strings, except
 nested, `finally`), `tableswitch`/`lookupswitch`, primitive and multi-dimensional arrays, `Vector`,
 `Hashtable`, `Random` with fixed seeds, virtual and interface dispatch, static initialization order and a
 GC stress loop. The JDK is used only here; the engine and the games never need it.
+
+Two more scripts cover sound, record stores and devices ([AUDIO.md](AUDIO.md), section 7); both write only
+outside the repository (`%TEMP%`, or `-Work`):
+
+- `port/tests/run-native-tests.ps1 [-Cmake <exe>]`: C programs with no Java (SMF reader, sequencer, mixer,
+  record store and file format); also builds `midirender` (MIDI to WAV).
+- `port/tests/run-device-tests.ps1 -Jdk <JDK> -MidpApi <jar> [-Sdl2 <folder>]`: Java programs of
+  `port/tests/device/`, translated, run and compared with hand-written `.expected` files; the record store test
+  runs twice on one data folder to prove that saves are read again. `-MidpApi` is any jar with the
+  `javax.microedition` classes (javac only).
