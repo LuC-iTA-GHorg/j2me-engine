@@ -64,11 +64,16 @@ int midp_run_midlet(const RtProgram *p)
 	int rc = 1;
 	if (!rt_is_assignable(p->main_class, &javax_microedition_midlet_MIDlet__class))
 		rt_fatal("%s is not a MIDlet", p->main_class->name);
+	if (midp_platform_init() != 0) {
+		rt_leave(&F);
+		return 2;
+	}
 	if (rt_init_class(p->main_class)) {
 		rt_report_uncaught("static initializer");
 		goto done;
 	}
 	r[0] = rt_new(p->main_class);
+	midp_platform_midlet(r[0]);
 	((void (*)(jref))p->entry)(r[0]);
 	if (rt_exc) {
 		rt_report_uncaught("MIDlet constructor");
@@ -81,6 +86,7 @@ int midp_run_midlet(const RtProgram *p)
 		rc = 0;
 	}
 done:
+	midp_platform_quit();
 	rt_leave(&F);
 	return rc;
 }

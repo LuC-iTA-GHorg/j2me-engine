@@ -125,8 +125,10 @@ void jl_throwable_print(jref t);                      /* printStackTrace() on st
 void jl_init(void);                                   /* System.out and other static state */
 jlong rt_time_millis(void);
 void rt_platform_sleep(jlong ms);
-/* Called by Thread.sleep / Thread.yield: the MIDP layer installs a hook that pumps events and paints. */
-void rt_set_sleep_hook(void (*hook)(jlong ms));
+/* Called by Thread.sleep / Thread.yield: the MIDP layer installs a hook that pumps events and paints. The
+ * previous hook is returned so that the new one can chain to it; NULL restores the plain platform sleep. */
+typedef void (*RtSleepHook)(jlong ms);
+RtSleepHook rt_set_sleep_hook(RtSleepHook hook);
 void rt_sleep(jlong ms);
 /* Runs the threads started with Thread.start() that have not run yet (cooperative, one at a time). */
 void jl_thread_run_pending(void);

@@ -17,7 +17,7 @@ jref java_lang_System__s_out, java_lang_System__s_err;
 static jref pending;   /* Object[] of started threads not run yet */
 static jint npending;
 static jref current;   /* the thread whose run() is executing, or NULL */
-static void (*sleep_hook)(jlong ms) = rt_platform_sleep;
+static RtSleepHook sleep_hook = rt_platform_sleep;
 
 jref jio_print_stream_new(int to_stderr);
 
@@ -117,9 +117,11 @@ RtClass java_lang_Runtime__class = {.name = "java/lang/Runtime", .super = &java_
 
 /* ---------------------------------------------------------------- Thread */
 
-void rt_set_sleep_hook(void (*hook)(jlong ms))
+RtSleepHook rt_set_sleep_hook(RtSleepHook hook)
 {
+	RtSleepHook old = sleep_hook;
 	sleep_hook = hook ? hook : rt_platform_sleep;
+	return old;
 }
 
 void java_lang_Thread__init__(jref self) { (void)self; }

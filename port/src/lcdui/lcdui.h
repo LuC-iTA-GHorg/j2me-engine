@@ -1,0 +1,106 @@
+/*
+ * lcdui.h - internals of the lcdui module (javax.microedition.lcdui and com.nokia.mid.ui.FullCanvas on SDL2):
+ * configuration, the screen surface, the window, the key codes of the phone, raster operations, images, fonts
+ * and the loop that ties Thread.sleep, repaint/serviceRepaints and the SDL events together (docs/LCDUI.md).
+ * Reliability: certain (own design, MIDP 2.0 and Nokia UI API specifications).
+ */
+#ifndef J2ME_LCDUI_H
+#define J2ME_LCDUI_H
+
+#include "midp.h"
+#include "jio.h"
+#include "rt_main.h"
+
+/* ---------------------------------------------------------------- configuration (lcd_config.c) */
+
+typedef struct LcdConfig {
+	int width, height;    /* logical screen size that Canvas.getWidth/getHeight report */
+	int scale;            /* pixels per logical pixel of every surface: 1, or 2 for the HD target */
+	int window_scale;     /* initial window size, in multiples of the logical size */
+	int fullscreen;       /* start in full screen (F11 toggles) */
+	int hidden;           /* no visible window (tests): drawing and screenshots still work */
+	int fps;              /* maximum frames presented per second */
+	int scale2x;          /* images without an HD file: 1 Scale2x, 0 pixel copies */
+	const char *hd_dir;   /* folder of HD replacement images, or NULL */
+	const char *script;   /* test script (lcd_script.c), or NULL */
+} LcdConfig;
+
+extern LcdConfig lcd_cfg;
+int lcd_config_load(void); /* reads the --options through rt_option; 0 or -1 with a message */
+
+/* ---------------------------------------------------------------- surfaces and raster (lcd_raster.c) */
+
+int lcd_surface_alloc(LcdSurface *s, int w, int h, int scale, uint32_t fill);
+void lcd_surface_free(LcdSurface *s);
+/* Clip rectangle in logical pixels of the surface: x0 <= x < x1, y0 <= y < y1. */
+typedef struct LcdClip { int x0, y0, x1, y1; } LcdClip;
+void lcd_fill(LcdSurface *s, const LcdClip *c, int x, int y, int w, int h, uint32_t argb);
+void lcd_line(LcdSurface *s, const LcdClip *c, int x0, int y0, int x1, int y1, uint32_t argb, int dotted);
+/* Copies the source rectangle (logical pixels) of an image to x, y, blending by the source alpha. */
+void lcd_blit(LcdSurface *dst, const LcdClip *c, const LcdSurface *src, int sx, int sy, int w, int h, int x, int y);
+/* Fills the logical pixel (x, y) at sub-pixel mask: draws only the scale x scale cells set in mask (row major,
+ * bit 0 = top left); used by the font to draw smoother glyphs on the HD target. */
+void lcd_cell(LcdSurface *s, const LcdClip *c, int x, int y, uint32_t argb, uint32_t mask);
+
+/* ---------------------------------------------------------------- Graphics (lcd_graphics.c) */
+
+#define LCD_GR(o) ((struct javax_microedition_lcdui_Graphics *)(o))
+jref lcd_graphics_new(LcdSurface *target, jref owner);
+void lcd_graphics_reset(jref g, int w, int h); /* state of a new paint: origin, full clip, black, default font */
+void lcd_graphics_clip(jref g, LcdClip *c);    /* current clip, intersected with the surface */
+
+/* ---------------------------------------------------------------- images and HD (lcd_image.c, lcd_hd.c) */
+
+#define LCD_IMG(o) ((struct javax_microedition_lcdui_Image *)(o))
+/* Pixels at lcd_cfg.scale for a PNG of the application: an HD file of the same resource index if one exists
+ * (exactly twice the size), otherwise Scale2x or pixel copies. Returns 0 or -1 (not a PNG). */
+int lcd_hd_image(const uint8_t *png, size_t len, LcdSurface *out);
+
+/* ---------------------------------------------------------------- fonts (lcd_font.c, lcd_glyphs.c) */
+
+typedef struct LcdGlyph {
+	uint8_t width;        /* advance in logical pixels, spacing included */
+	uint16_t rows[12];    /* bit x (0 = left) of row y: rows 0-1 accents, 2-9 capital height, 10-11 descenders */
+} LcdGlyph;
+
+enum { LCD_GLYPH_ROWS = 12, LCD_GLYPH_BASE = 10 }; /* the baseline is under row 9 */
+const LcdGlyph *lcd_glyph(jint ch);                /* never NULL: unknown characters give '?' */
+int lcd_font_height(jref font);
+int lcd_font_baseline(jref font);
+int lcd_font_chars_width(jref font, const jchar *s, int n);
+void lcd_font_draw(jref g, jref font, const jchar *s, int n, int x, int y, int anchor);
+
+/* ---------------------------------------------------------------- keys (lcd_keys.c) */
+
+enum {
+	LCD_KEY_SOFT1 = -6, LCD_KEY_SOFT2 = -7, LCD_KEY_UP = -1, LCD_KEY_DOWN = -2, LCD_KEY_LEFT = -3,
+	LCD_KEY_RIGHT = -4, LCD_KEY_SELECT = -5, LCD_KEY_CLEAR = -8, LCD_KEY_STAR = 42, LCD_KEY_POUND = 35
+};
+int lcd_key_from_sdl(int sdl_keycode);   /* phone key code, or 0 if the PC key is not mapped */
+int lcd_key_from_name(const char *name); /* names of the test script ("fire", "soft1", "5"...), 0 if unknown */
+jint lcd_game_action(jint key);          /* Canvas.getGameAction */
+jint lcd_key_code(jint action);          /* Canvas.getKeyCode */
+
+/* ---------------------------------------------------------------- screen and loop (lcd_window.c, lcd_loop.c) */
+
+extern LcdSurface lcd_screen;                    /* what the current Canvas paints into */
+int lcd_window_open(void);
+void lcd_window_close(void);
+void lcd_window_present(void);                   /* copies lcd_screen to the window */
+void lcd_window_toggle_fullscreen(void);
+/* Events: returns 1 and fills *ev while events are pending (keys already translated), 0 when none is left. */
+typedef struct LcdEvent { int type, key; } LcdEvent;
+enum { LCD_EV_PRESS = 1, LCD_EV_RELEASE, LCD_EV_REPEAT, LCD_EV_QUIT, LCD_EV_HIDE, LCD_EV_SHOW };
+int lcd_window_poll(LcdEvent *ev);
+
+void lcd_set_current(jref displayable);          /* Display.setCurrent: hide/show notifications, repaint */
+jref lcd_current(void);
+void lcd_service_repaints(void);                 /* paints the current Canvas now if a repaint is pending */
+void lcd_key_event(int type, int key);           /* calls keyPressed/keyReleased/keyRepeated of the current Canvas */
+int lcd_save_screenshot(const char *path);       /* PNG of lcd_screen at its full resolution */
+
+/* Test script (lcd_script.c): timed key presses and screenshots. */
+int lcd_script_load(const char *path);
+void lcd_script_step(jlong elapsed_ms);
+
+#endif

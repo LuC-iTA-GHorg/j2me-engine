@@ -1,5 +1,5 @@
 /*
- * stub_device.c - STUBS of com.nokia.mid.ui (FullCanvas, DeviceControl), javax.microedition.media (Manager,
+ * stub_device.c - STUBS of com.nokia.mid.ui.DeviceControl, javax.microedition.media (Manager,
  * Player, Control, VolumeControl, PlayerListener, MediaException) and javax.microedition.rms (RecordStore
  * and its exceptions). Sound and vibration do nothing; openRecordStore without create throws
  * RecordStoreNotFoundException (a first start), with create returns an empty store that keeps nothing.
@@ -11,17 +11,11 @@
 #define IFACE(M_, NAME) RtClass M_##__class = {.name = NAME, .flags = RT_ACC_PUBLIC | RT_ACC_INTERFACE | RT_ACC_ABSTRACT, \
 	.size = sizeof(struct java_lang_Object), .init_state = RT_INIT_DONE}
 
-/* ---------------------------------------------------------------- Nokia UI */
+/* ---------------------------------------------------------------- Nokia UI (FullCanvas: src/lcdui/lcd_display.c) */
 
-void com_nokia_mid_ui_FullCanvas__init__(jref self) { (void)self; }
 void com_nokia_mid_ui_DeviceControl_startVibra__IJ(jint freq, jlong ms) { (void)freq, (void)ms; }
 void com_nokia_mid_ui_DeviceControl_stopVibra__(void) {}
 void com_nokia_mid_ui_DeviceControl_setLights__II(jint n, jint level) { (void)n, (void)level; }
-
-RtClass com_nokia_mid_ui_FullCanvas__class = {
-	.name = "com/nokia/mid/ui/FullCanvas", .super = &javax_microedition_lcdui_Canvas__class, .flags = RT_ACC_PUBLIC | RT_ACC_ABSTRACT,
-	.size = sizeof(struct com_nokia_mid_ui_FullCanvas), .init_state = RT_INIT_DONE,
-};
 
 RtClass com_nokia_mid_ui_DeviceControl__class = {.name = "com/nokia/mid/ui/DeviceControl", .super = &java_lang_Object__class,
 	.flags = RT_ACC_PUBLIC | RT_ACC_FINAL, .size = sizeof(struct java_lang_Object), .init_state = RT_INIT_DONE};

@@ -23,6 +23,16 @@ int rt_resource_open(const char *jar_path)
 	return 0;
 }
 
+int rt_resource_count(void)
+{
+	return app_jar_open ? app_jar.count : 0;
+}
+
+const char *rt_resource_name(int i)
+{
+	return app_jar_open && i >= 0 && i < app_jar.count ? app_jar.entries[i].name : NULL;
+}
+
 uint8_t *rt_resource_bytes(const char *name, size_t *size)
 {
 	if (!app_jar_open)
