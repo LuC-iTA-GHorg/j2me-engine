@@ -26,14 +26,27 @@ game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_m
 
 ## 2. Build
 
-- CMake, C11, MSVC 2022 for now. `cmake/warnings.cmake` puts every target at `/W4` (`-Wall -Wextra` on GCC).
+- CMake, C11. `build.bat` builds with the portable GCC of w64devkit (default) or with MSVC 2022 (`build.bat msvc`);
+  `cmake/warnings.cmake` puts every target at `/W4` (MSVC) or `-Wall -Wextra` (GCC): both build without warnings.
+- `tools/setup_tools.bat` downloads the portable tools into `tools/` after listing URL, size and SHA-256 of each
+  file and asking; it checks every hash before unpacking. `tools/env.bat` puts them on the `PATH`.
 - `port/CMakeLists.txt` builds `j2c` and the static library `j2me_rt` (runtime and Java library). When CMake
   finds SDL2 (`SDL2_DIR` set to the folder of `SDL2Config.cmake`, or `CMAKE_PREFIX_PATH`), it also builds `m3g`
   and `j2me_midp` (MIDlet lifecycle, lcdui, stubs), linked with `SDL2::SDL2`.
 - `cmake/j2me.cmake` provides `j2me_add_game(<target> <dir>)`: an executable from the generated files in
   `<dir>`, linked with `j2me_midp` when it exists (the SDL2 DLL is copied next to it), otherwise with `j2me_rt`
   only, as the tests do.
-- A game repository includes the engine with `add_subdirectory` and calls `j2me_add_game` on its build folder.
+- `cmake/game/CMakeLists.txt` is the project of one game: it includes the engine with `add_subdirectory` and calls
+  `j2me_add_game` (`-DENGINE_PORT -DGAME_NAME -DGAME_GEN -DGAME_OUT`).
+- **Game build.** `build.bat` with `GAME_NAME`, `GAME_JAR` and `GAME_MIDLET` set (a game repository's own
+  `build.bat` sets them) builds `j2c`, translates the JAR into `<GAME_ROOT>/build/gen`, compiles the result with the
+  engine into `<GAME_ROOT>/build/<GAME_NAME>.exe` and copies `SDL2.dll` and the JAR next to it. Without them it
+  builds the engine alone and runs `port/tests` when a JDK is available. `tools/make_dist.bat` collects the
+  executable, the DLL, the JAR and the SoundFont (if any) into `dist/`.
+- **Resources.** The game's files (images, levels, 3D models, sounds) are read from the JAR at run time, through
+  `Class.getResourceAsStream` and `rt_resource_bytes`: nothing is extracted to disk and no derived game file is
+  stored. The program opens `--jar <path>`, otherwise the first `*.jar` in the folder of its executable
+  (`rt_platform_find_jar`).
 
 Commands of the translator:
 
@@ -129,7 +142,7 @@ UNWIND:
   GC (section 5). Reference parameters arrive as `p<n>` and are copied into `l[]`.
 - Every statement ends with the bytecode offset and opcode, so a crash in C maps back to the bytecode.
 - The C compiler removes the copies between the variables. MSVC warnings C4102 (unused label) and C4702
-  (unreachable code) are disabled in `j2c_game.h` only: both are normal in mechanical output.
+  (unreachable code) and GCC's `-Wunused-but-set-variable` are disabled in `j2c_game.h` only: all are normal in mechanical output.
 
 ## 4. Java semantics in C
 
