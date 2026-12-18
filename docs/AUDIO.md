@@ -2,7 +2,7 @@
 
 This document describes how the engine plays the music of a J2ME game: the `javax.microedition.media`
 classes, the sequencer and synthesizer behind them, the audio output, and where the SoundFont comes from.
-(Record stores and vibration are in [ENGINE.md](ENGINE.md), section 12.)
+(Record stores and vibration are in [RMS.md](RMS.md).)
 
 ## 1. What a game sees
 
