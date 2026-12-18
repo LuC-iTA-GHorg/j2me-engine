@@ -39,8 +39,10 @@ static int clip_plane(const M3GVert *in, int n, M3GVert *out, int k)
         if (da >= 0.0f && m < M3G_POLY_MAX) {
             out[m++] = *a;
         }
+        /* Always from the inside vertex to the outside one: two triangles that share this edge walk it in opposite
+         * directions, and must get the very same point, or a crack opens between them on the screen. */
         if ((da >= 0.0f) != (db >= 0.0f) && m < M3G_POLY_MAX) {
-            out[m++] = lerp_vert(a, b, da / (da - db));
+            out[m++] = da >= 0.0f ? lerp_vert(a, b, da / (da - db)) : lerp_vert(b, a, db / (db - da));
         }
     }
     return m;
