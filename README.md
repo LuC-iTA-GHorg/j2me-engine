@@ -11,7 +11,8 @@ build time, and the runtime provides the libraries the game calls. No emulator, 
 
 **In development.** The translator and the Java runtime work: `j2c` translates a whole MIDlet JAR, the output
 builds at `/W4` together with the runtime, and the test classes in `port\tests\` print the same output as `java`.
-Graphics, 3D, sound and record stores are still stubs that do nothing (see [docs/ENGINE.md](docs/ENGINE.md)).
+The lcdui module opens an SDL2 window and draws the game's screens ([docs/LCDUI.md](docs/LCDUI.md)); 3D, sound and
+record stores are still stubs that do nothing (see [docs/ENGINE.md](docs/ENGINE.md)).
 The first game that drives the work is a port of *Tower Bloxx* (see `tower-bloxx-j2me-port`); the engine is meant to be
 usable by other MIDP 2.0 games later.
 
@@ -46,7 +47,7 @@ the game, and compiled together with the engine; it is never stored in a reposit
 
 | Component | License | Use |
 |---|---|---|
-| SDL2 | zlib | window, input, audio output, 2D drawing |
+| SDL2 | zlib | window, input, audio output, 2D drawing (in use; not stored here, CMake finds it through `SDL2_DIR`) |
 | TinySoundFont | MIT | MIDI synthesis with a SoundFont |
 | w64devkit (GCC) | Unlicense (tools); GCC runtime exceptions | portable compiler downloaded on request |
 

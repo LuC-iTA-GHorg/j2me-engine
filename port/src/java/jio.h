@@ -51,5 +51,7 @@ uint8_t *jio_read_all(jref in, size_t *size);
 /* Resources of the application JAR (opened by rt_main from --jar). NULL when absent. Caller frees. */
 uint8_t *rt_resource_bytes(const char *name, size_t *size);
 int rt_resource_open(const char *jar_path);
+int rt_resource_count(void);            /* entries of the application JAR (0 without --jar) */
+const char *rt_resource_name(int i);    /* name of entry i, in the order of the JAR directory */
 
 #endif

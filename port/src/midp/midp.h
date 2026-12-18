@@ -1,7 +1,7 @@
 /*
- * midp.h - layouts of the MIDP / Nokia classes that game classes may extend (their structs start the struct
- * of the game class), and the MIDlet launcher. The lcdui, m3g, media and rms modules are stubs for now
- * (stub_*.c): every call does nothing, factories return objects so that a translated MIDlet starts.
+ * midp.h - layouts of the MIDP / Nokia classes that game classes may extend or that several modules share
+ * (their structs start the struct of the game class), and the MIDlet launcher. lcdui is implemented in
+ * src/lcdui/; m3g, media and rms are still stubs (stub_*.c).
  * Reliability: certain (own design).
  */
 #ifndef J2ME_MIDP_H
@@ -17,26 +17,40 @@ struct javax_microedition_midlet_MIDlet {
 struct javax_microedition_lcdui_Displayable {
 	struct java_lang_Object super;
 	jref title; /* String or NULL */
+	jint shown; /* 1 while it is the current displayable */
 };
 
 struct javax_microedition_lcdui_Canvas {
 	struct javax_microedition_lcdui_Displayable super;
+	jint full_screen;    /* setFullScreenMode(true), or a Nokia FullCanvas */
+	jint repaint_needed; /* repaint() called and paint() not run yet */
 };
 
 struct com_nokia_mid_ui_FullCanvas {
 	struct javax_microedition_lcdui_Canvas super;
 };
 
-/* Graphics: current colour, clip rectangle, stroke and font (the stubs keep the state, draw nothing). */
+/* A pixel buffer of logical size w x h drawn at `scale` pixels per logical pixel (HD target: scale 2).
+ * Pixels are 0xAARRGGBB, row after row, (w * scale) x (h * scale). */
+typedef struct LcdSurface {
+	int w, h, scale;
+	uint32_t *px;
+} LcdSurface;
+
+/* Graphics: state of MIDP 2.0 (colour, translation, clip, stroke, font) and the surface it draws into.
+ * The clip is kept in surface coordinates (translation already applied), in logical pixels. */
 struct javax_microedition_lcdui_Graphics {
 	struct java_lang_Object super;
-	jint color, cx, cy, cw, ch, stroke;
+	jint color, tx, ty, cx, cy, cw, ch, stroke;
 	jref font;
+	jref owner;          /* Image drawn into (mutable image), or NULL for the screen; keeps it alive */
+	LcdSurface *target;  /* not owned */
 };
 
 struct javax_microedition_lcdui_Image {
 	struct java_lang_Object super;
-	jint width, height;
+	jint width, height, mutable_;
+	LcdSurface surf;     /* pixels at the scale of the screen surface; freed by the class finalizer */
 };
 
 RT_THROWABLE_LAYOUT(javax_microedition_media_MediaException)
@@ -46,8 +60,13 @@ RT_THROWABLE_LAYOUT(javax_microedition_rms_InvalidRecordIDException)
 
 extern RtClass javax_microedition_midlet_MIDlet__class, javax_microedition_lcdui_Displayable__class;
 extern RtClass javax_microedition_lcdui_Canvas__class, com_nokia_mid_ui_FullCanvas__class;
+extern RtClass javax_microedition_lcdui_Graphics__class, javax_microedition_lcdui_Image__class;
 
-/* Size of the phone screen reported by the stubs (to be decided with the real lcdui module). */
-enum { MIDP_STUB_WIDTH = 176, MIDP_STUB_HEIGHT = 208 };
+/* The screen and the platform loop (src/lcdui/). midp_platform_init opens the window and installs the sleep
+ * hook; midp_platform_quit closes it. midp_platform_midlet tells the loop which MIDlet to destroy when the
+ * user closes the window. */
+int midp_platform_init(void);
+void midp_platform_midlet(jref midlet);
+void midp_platform_quit(void);
 
 #endif

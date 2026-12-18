@@ -21,6 +21,10 @@ typedef struct RtProgram {
 /* Options: --jar <file> (resources of the application), --run-ms <n> (exit after n ms of wall-clock time,
  * checked at Thread.sleep: for headless tests). Returns the process exit code. */
 int rt_main(int argc, char **argv, const RtProgram *p);
+/* Other options "--name value" are kept for the platform layers: rt_option returns the value (the last one if
+ * repeated) or NULL, and marks it used; rt_options_unused prints the options nobody asked for and counts them. */
+const char *rt_option(const char *name);
+int rt_options_unused(void);
 int rt_run_static_main(const RtProgram *p);
 int midp_run_midlet(const RtProgram *p);
 

@@ -25,7 +25,8 @@ add_executable(j2c
 )
 j2me_warnings(j2c)
 
-# The Java / J2ME runtime: core (rt), java.lang / java.util / java.io (java), MIDP and stubs (midp).
+# The Java runtime: core (rt), java.lang / java.util / java.io (java), resources of the JAR (jar). It has no
+# platform dependency, so the translator tests link it alone.
 add_library(j2me_rt STATIC
     src/rt/rt_gc.c
     src/rt/rt_class.c
@@ -45,15 +46,39 @@ add_library(j2me_rt STATIC
     src/java/jio_input.c
     src/java/jio_data_in.c
     src/java/jio_output.c
-    src/midp/midlet.c
-    src/midp/stub_lcdui.c
-    src/midp/stub_graphics.c
-    src/midp/stub_device.c
-    src/midp/stub_m3g.c
     src/jar/zip.c
     src/jar/inflate.c
 )
 target_include_directories(j2me_rt PUBLIC src/rt src/java src/midp)
 j2me_warnings(j2me_rt)
+
+# MIDP on SDL2: the MIDlet launcher, lcdui (window, Graphics, Image with HD, Font, keys) and the stubs still left
+# (M3G classes, MMAPI, RMS, Nokia DeviceControl). PNG decoding and Scale2x come from the M3G module. Built only
+# when SDL2 is found (-DSDL2_DIR=<folder with sdl2-config.cmake>): games need it, the translator tests do not.
+find_package(SDL2 QUIET)
+if(SDL2_FOUND)
+    set_target_properties(SDL2::SDL2 PROPERTIES IMPORTED_GLOBAL TRUE) # j2me_add_game copies its DLL next to the game
+    add_subdirectory(src/m3g)
+    add_library(j2me_midp STATIC
+        src/midp/midlet.c
+        src/midp/stub_device.c
+        src/midp/stub_m3g.c
+        src/lcdui/lcd_config.c
+        src/lcdui/lcd_display.c
+        src/lcdui/lcd_font.c
+        src/lcdui/lcd_glyphs.c
+        src/lcdui/lcd_graphics.c
+        src/lcdui/lcd_hd.c
+        src/lcdui/lcd_image.c
+        src/lcdui/lcd_keys.c
+        src/lcdui/lcd_loop.c
+        src/lcdui/lcd_raster.c
+        src/lcdui/lcd_script.c
+        src/lcdui/lcd_window.c
+    )
+    target_include_directories(j2me_midp PUBLIC src/lcdui)
+    target_link_libraries(j2me_midp PUBLIC j2me_rt m3g SDL2::SDL2)
+    j2me_warnings(j2me_midp)
+endif()
 
 include(cmake/j2me.cmake)

@@ -12,22 +12,27 @@ class such as `javax/microedition/lcdui/Graphics`.
 | JAR reader | `port/src/jar/` | ZIP directory and an own raw-inflate decoder (RFC 1951); used by `j2c` and at run time for resources |
 | Core runtime | `port/src/rt/` | objects, arrays, classes, GC, exceptions, dispatch, Java arithmetic, startup |
 | Java library | `port/src/java/` | `java.lang`, `java.util`, `java.io` implemented in C |
-| MIDP and devices | `port/src/midp/` | MIDlet lifecycle; for now **stubs** of lcdui, M3G, MMAPI, RMS and Nokia classes |
+| MIDP and devices | `port/src/midp/` | MIDlet lifecycle; for now **stubs** of M3G binding, MMAPI, RMS and Nokia device classes |
+| LCDUI | `port/src/lcdui/` | window, loop, keys, `Graphics`, `Image`, `Font` on SDL2 ([LCDUI.md](LCDUI.md)) |
+| M3G | `port/src/m3g/` | M3G file loader and software renderer ([M3G.md](M3G.md)) |
 | Tests | `port/tests/` | own Java test classes, translated and compared with the output of `java` |
 
 The game is never interpreted. At build time `j2c` translates the user's JAR into C in a build folder (that
 output is derived from the game and is never committed), and CMake compiles it together with the runtime.
 
 ```
-game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_rt (runtime + stubs)
+game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_midp (lcdui, m3g, stubs) + j2me_rt
 ```
 
 ## 2. Build
 
 - CMake, C11, MSVC 2022 for now. `cmake/warnings.cmake` puts every target at `/W4` (`-Wall -Wextra` on GCC).
-- `port/CMakeLists.txt` builds `j2c` and the static library `j2me_rt`.
+- `port/CMakeLists.txt` builds `j2c` and the static library `j2me_rt` (runtime and Java library). When CMake
+  finds SDL2 (`SDL2_DIR` set to the folder of `SDL2Config.cmake`, or `CMAKE_PREFIX_PATH`), it also builds `m3g`
+  and `j2me_midp` (MIDlet lifecycle, lcdui, stubs), linked with `SDL2::SDL2`.
 - `cmake/j2me.cmake` provides `j2me_add_game(<target> <dir>)`: an executable from the generated files in
-  `<dir>`, linked with `j2me_rt`.
+  `<dir>`, linked with `j2me_midp` when it exists (the SDL2 DLL is copied next to it), otherwise with `j2me_rt`
+  only, as the tests do.
 - A game repository includes the engine with `add_subdirectory` and calls `j2me_add_game` on its build folder.
 
 Commands of the translator:
@@ -39,7 +44,9 @@ j2c <game.jar> --list-externals                 list the system classes, methods
 ```
 
 The run-time options of a built program are `--jar <path>` (the JAR to read resources from, used by
-`Class.getResourceAsStream`) and `--run-ms <n>` (exit after n milliseconds: headless smoke tests).
+`Class.getResourceAsStream`) and `--run-ms <n>` (exit after n milliseconds: headless smoke tests). Other
+`--name value` pairs are left to the modules, which read them with `rt_option` (the lcdui options are in
+[LCDUI.md](LCDUI.md)); an option no module reads stops the program with a message.
 
 ## 3. Translator pipeline
 
@@ -235,7 +242,8 @@ compiled by javac 1.4 or older uses `StringBuffer`, which is provided; javac 5�
 J2ME games run their main loop in a `Thread`. The runtime is single-threaded and cooperative:
 `Thread.start()` queues the thread; queued threads run, one at a time, when the current code calls
 `Thread.sleep`/`yield` or returns from `startApp`. `rt_set_sleep_hook` lets the platform layer pump events
-and present the screen during each `sleep`. This matches the usual game structure (one loop thread that
+and present the screen during each `sleep`; it returns the previous hook, which the new one calls in
+turn (the lcdui loop is described in [LCDUI.md](LCDUI.md)). This matches the usual game structure (one loop thread that
 sleeps every frame) and keeps the GC and the runtime free of locks. A game that waits for another thread
 in a busy loop without sleeping would not progress: none is known so far.
 
@@ -326,16 +334,17 @@ that hold references are registered once with `rt_root_add`.
 
 ## 11. Stubs and limits
 
-The modules in `port/src/midp/` named `stub_*.c` implement only enough of lcdui, M3G, MMAPI, RMS and the
-Nokia classes for a game to link and run headless: drawing does nothing, images keep only their size (read
-from the PNG header), players and record stores are empty, `Loader.load` returns no objects. The real
-modules will replace them one file at a time with the same ABI.
+The modules in `port/src/midp/` named `stub_*.c` implement only enough of the M3G classes, MMAPI, RMS and the
+Nokia device classes for a game to link and run: 3D draws nothing (but `Transform` and `Camera.setPerspective`
+do their math, because games also use them for 2D logic), players and record stores are empty, `Loader.load`
+returns no objects. The real modules will replace them one file at a time with the same ABI; lcdui already
+has ([LCDUI.md](LCDUI.md)).
 
 | Limit | Status |
 |---|---|
 | `jsr`/`ret`, `invokedynamic`, `StringBuilder` | not supported (rejected or missing at link time) |
 | threads | cooperative, see section 9 |
-| screen size reported by the stubs | 176×208 (`MIDP_STUB_WIDTH/HEIGHT`), to be confirmed with the real lcdui |
+| screen size | `--screen WxH`, default 240×320 ([LCDUI.md](LCDUI.md), section 2) |
 | `float`/`double` to text (`String.valueOf(float)`, `append(F)`) | not provided: the game does not use it |
 | reflection | only `getClass().getName()`, `Class.forName` is absent |
 
