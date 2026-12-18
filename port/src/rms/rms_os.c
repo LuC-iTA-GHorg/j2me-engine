@@ -32,9 +32,17 @@ static int from_wide(const wchar_t *w, char *u, int n)
 
 int64_t rms_os_now_ms(void)
 {
+#ifdef _WIN32
+	/* 100 ns ticks since 1601 -> ms since 1970; MinGW's time.h has no TIME_UTC for timespec_get */
+	FILETIME ft;
+	GetSystemTimeAsFileTime(&ft);
+	uint64_t ticks = ((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
+	return (int64_t)(ticks / 10000 - 11644473600000ULL);
+#else
 	struct timespec ts;
 	timespec_get(&ts, TIME_UTC);
 	return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+#endif
 }
 
 int rms_os_data_dir(char *out, size_t n)
