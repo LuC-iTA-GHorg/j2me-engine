@@ -37,7 +37,8 @@ Triangles are transformed, clipped, culled and queued; `m3g_release_target` sort
 * **`render(Node, Transform)`**: exact spec semantics. The node's own transformation and those of its ancestors are ignored
   and replaced by the given transform; descendants use their own transforms; alpha factors multiply down the tree.
 * **Depth**: SDL has no depth buffer, so triangles are sorted back to front (painter's algorithm) per layer.
-  Inside a layer, opaque triangles (blending REPLACE) are drawn before blended ones.
+  Inside a layer opaque and blended triangles are sorted together by depth, as a depth buffer would show them (a blended
+  claw behind the front face of a block stays hidden; drawing blended triangles last put it in front, Tower Bloxx).
 * **Clipping**: Sutherland-Hodgman against the six clip planes (the near plane included). A crossing edge is always
   interpolated from its inside vertex, so two triangles sharing it get the same point and no crack opens between them.
 * **Culling**: back, front or none, from `PolygonMode`; triangle strips alternate their winding.

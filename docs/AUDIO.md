@@ -74,8 +74,12 @@ A build or setup script downloads it, checks the SHA-256 and stores it as `tools
 **Lookup order** (`media_font.c`), first file that loads wins:
 
 1. the file named by the environment variable `J2ME_SOUNDFONT`;
-2. `tools/soundfont/GeneralUser-GS.sf2`, then `engine/tools/soundfont/GeneralUser-GS.sf2`, each relative to the
-   current folder, the folder of the program, its parent and its grandparent.
+2. `soundfont/GeneralUser-GS.sf2` in the folder named by `J2ME_TOOLS` (the build tools folder);
+3. `GeneralUser-GS.sf2`, then `tools/soundfont/GeneralUser-GS.sf2`, then `engine/tools/soundfont/GeneralUser-GS.sf2`, each
+   relative to the current folder, the folder of the program, its parent and its grandparent.
+
+`build.bat` copies the SoundFont from `J2ME_TOOLS\soundfont` next to the game's `.exe`, so a game built with tools kept
+outside the engine folder still finds it (before 2026-12-18 it stayed silent there: no file on any searched path).
 
 If none loads, the music is silent but keeps time (one line on `stderr`). Setting `J2ME_MEDIA_TRACE` prints
 one line per player event (`start`, `started`, `stopped`, `endOfMedia`, `closed`) and says whether the

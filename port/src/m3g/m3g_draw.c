@@ -1,8 +1,8 @@
 /*
  * m3g_draw.c - triangle queue, depth sorting and drawing with SDL_RenderGeometry.
  *
- * Source: JSR-184 v1.1 javadoc (Appearance.setLayer: lower layers first and, inside a layer, opaque (REPLACE) before
- * blended; CompositingMode blending formulas). There is no depth buffer: triangles are sorted far to near
+ * Source: JSR-184 v1.1 javadoc (Appearance.setLayer: lower layers first; inside a layer the depth buffer decides, so here
+ * blended and opaque triangles are sorted together; CompositingMode blending formulas). No depth buffer: far to near
  * (painter's algorithm) between bindTarget and releaseTarget. SDL cannot do MODULATE_X2, so it is drawn as MODULATE.
  * Status: certain for the ordering rules; painter's ordering is an approximation of a depth buffer (see docs/M3G.md).
  */
@@ -31,7 +31,6 @@ static int tri_order(const void *pa, const void *pb)
 {
     const M3GTri *a = (const M3GTri *)pa, *b = (const M3GTri *)pb;
     if (a->layer != b->layer) return a->layer < b->layer ? -1 : 1;
-    if (a->blended != b->blended) return a->blended < b->blended ? -1 : 1;
     if (a->depth != b->depth) return a->depth > b->depth ? -1 : 1;
     return a->seq < b->seq ? -1 : 1;
 }

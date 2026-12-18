@@ -1,8 +1,9 @@
 /*
  * media_font.c - finds and loads the SoundFont. Search order: the file named by the environment variable
- * J2ME_SOUNDFONT, then tools/soundfont/GeneralUser-GS.sf2 (and engine/tools/soundfont/...) under the current
- * folder, the folder of the program and its parent and grandparent. The file is not part of the repository
- * (docs/AUDIO.md). Without it the music keeps time but is silent. Reliability: certain.
+ * J2ME_SOUNDFONT, then $J2ME_TOOLS/soundfont/GeneralUser-GS.sf2, then tools/soundfont/GeneralUser-GS.sf2 (and
+ * engine/tools/soundfont/...) under the current folder, the folder of the program and its parent and grandparent.
+ * The file is not part of the repository (docs/AUDIO.md). Without it the music keeps time but is silent.
+ * Reliability: certain.
  */
 #include "media.h"
 #include "synth.h"
@@ -20,7 +21,7 @@
 
 #define FONT_NAME "GeneralUser-GS.sf2"
 
-static const char *const relative[] = {"tools/soundfont/" FONT_NAME, "engine/tools/soundfont/" FONT_NAME};
+static const char *const relative[] = {FONT_NAME, "tools/soundfont/" FONT_NAME, "engine/tools/soundfont/" FONT_NAME};
 static const char *const up[] = {"", "../", "../../"};
 
 /* Folder of the running program with a trailing separator, or "" when unknown. */
@@ -67,11 +68,17 @@ static int search(void)
 			return 1;
 		fprintf(stderr, "j2me media: cannot load the SoundFont named by J2ME_SOUNDFONT\n");
 	}
+	const char *tools = getenv("J2ME_TOOLS");
+	if (tools && *tools) {
+		snprintf(path, sizeof path, "%s/soundfont/" FONT_NAME, tools);
+		if (try_load(path))
+			return 1;
+	}
 	exe_dir(dir, sizeof dir);
 	const char *bases[2] = {"", dir};
 	for (int b = 0; b < 2; b++)
 		for (int u = 0; u < 3; u++)
-			for (int r = 0; r < 2; r++) {
+			for (int r = 0; r < 3; r++) {
 				if (b == 0 && u > 0)
 					continue;
 				snprintf(path, sizeof path, "%s%s%s", bases[b], up[u], relative[r]);
