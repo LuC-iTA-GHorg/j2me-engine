@@ -1,0 +1,74 @@
+/*
+ * rt_main.c - start-up of a translated program: options, java.lang state, static roots of the translated
+ * classes, interning of the string literals, then the entry (MIDlet launcher or static main for tests).
+ * Reliability: certain.
+ */
+#include "rt_main.h"
+#include "jio.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static jlong deadline;
+static void (*inner_hook)(jlong ms);
+
+static void deadline_hook(jlong ms)
+{
+	if (rt_time_millis() >= deadline) {
+		fflush(stdout);
+		fputs("j2me runtime: --run-ms time limit reached, exiting\n", stderr);
+		exit(0);
+	}
+	inner_hook(ms);
+}
+
+static int parse_options(int argc, char **argv)
+{
+	for (int i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "--jar") == 0 && i + 1 < argc) {
+			if (rt_resource_open(argv[++i]) != 0)
+				return -1;
+		} else if (strcmp(argv[i], "--run-ms") == 0 && i + 1 < argc) {
+			deadline = rt_time_millis() + atoi(argv[++i]);
+			inner_hook = rt_platform_sleep;
+			rt_set_sleep_hook(deadline_hook);
+		} else {
+			fprintf(stderr, "usage: %s [--jar <application.jar>] [--run-ms <milliseconds>]\n", argv[0]);
+			return -1;
+		}
+	}
+	return 0;
+}
+
+int rt_main(int argc, char **argv, const RtProgram *p)
+{
+	if (parse_options(argc, argv) != 0)
+		return 2;
+	jl_init();
+	rt_register_classes(p->classes, p->nclasses);
+	rt_root_range(p->lits, p->nlits);
+	for (int i = 0; i < p->nlits; i++) {
+		jref s = rt_string_from_utf8(p->lit_text[i]);
+		p->lits[i] = rt_intern(s);
+	}
+	int rc = p->run(p);
+	fflush(stdout);
+	return rc;
+}
+
+int rt_run_static_main(const RtProgram *p)
+{
+	RT_NATIVE_FRAME(F, r, 1, "rt_run_static_main");
+	int rc = 1;
+	if (rt_init_class(p->main_class) == 0) {
+		r[0] = rt_new_array(rt_array_of(&java_lang_String__class), 0);
+		((void (*)(jref))p->entry)(r[0]);
+		jl_thread_run_pending();
+		rc = rt_exc ? 1 : 0;
+	}
+	if (rt_exc)
+		rt_report_uncaught("thread \"main\"");
+	rt_leave(&F);
+	return rc;
+}

@@ -1,0 +1,10 @@
+# Warning level shared by all engine targets: /W4 (MSVC) or -Wall -Wextra (GCC, Clang).
+function(j2me_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4)
+        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra)
+        target_link_libraries(${target} PRIVATE m)
+    endif()
+endfunction()
