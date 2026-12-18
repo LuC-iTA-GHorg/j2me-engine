@@ -12,7 +12,8 @@ class such as `javax/microedition/lcdui/Graphics`.
 | JAR reader | `port/src/jar/` | ZIP directory and an own raw-inflate decoder (RFC 1951); used by `j2c` and at run time for resources |
 | Core runtime | `port/src/rt/` | objects, arrays, classes, GC, exceptions, dispatch, Java arithmetic, startup |
 | Java library | `port/src/java/` | `java.lang`, `java.util`, `java.io` implemented in C |
-| MIDP | `port/src/midp/` | MIDlet lifecycle; for now a **stub** of the M3G binding (`stub_m3g.c`) |
+| MIDP | `port/src/midp/` | MIDlet lifecycle |
+| M3G classes | `port/src/m3gbind/` | `javax.microedition.m3g` bound to the M3G module, objects under the GC ([M3G.md](M3G.md)) |
 | LCDUI | `port/src/lcdui/` | window, loop, keys, `Graphics`, `Image`, `Font` on SDL2 ([LCDUI.md](LCDUI.md)) |
 | M3G | `port/src/m3g/` | M3G file loader and software renderer ([M3G.md](M3G.md)) |
 | Sound | `port/src/media/` | MMAPI: MIDI players, sequencer, TinySoundFont, SDL2 audio ([AUDIO.md](AUDIO.md)) |
@@ -23,7 +24,7 @@ The game is never interpreted. At build time `j2c` translates the user's JAR int
 output is derived from the game and is never committed), and CMake compiles it together with the runtime.
 
 ```
-game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_midp (lcdui, m3g, stubs) + j2me_rt
+game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_midp (lcdui, m3g classes) + m3g + j2me_rt
 ```
 
 ## 2. Build
@@ -34,7 +35,8 @@ game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_m
   file and asking; it checks every hash before unpacking. `tools/env.bat` puts them on the `PATH`.
 - `port/CMakeLists.txt` builds `j2c` and the static library `j2me_rt` (runtime and Java library). When CMake
   finds SDL2 (`SDL2_DIR` set to the folder of `SDL2Config.cmake`, or `CMAKE_PREFIX_PATH`), it also builds `m3g`
-  and `j2me_midp` (MIDlet lifecycle, lcdui, stubs), linked with `SDL2::SDL2`.
+  and `j2me_midp` (MIDlet lifecycle, lcdui, M3G classes), linked with `SDL2::SDL2`. The DEFLATE decoder
+  (`src/jar/inflate.c`) is one small library, `j2me_inflate`, used by `j2c`, the runtime and the M3G module.
 - `cmake/j2me.cmake` provides `j2me_add_game(<target> <dir>)`: an executable from the generated files in
   `<dir>`, linked with `j2me_midp` when it exists (the SDL2 DLL is copied next to it), otherwise with `j2me_rt`
   only, as the tests do.
@@ -353,10 +355,8 @@ that hold references are registered once with `rt_root_add`.
 
 ## 11. Stubs and limits
 
-The module `port/src/midp/stub_m3g.c` implements only enough of the M3G classes for a game to link and run: 3D
-draws nothing (but `Transform` and `Camera.setPerspective` do their math, because games also use them for 2D
-logic) and `Loader.load` returns no objects. The binding to the M3G module will replace it with the same ABI.
-lcdui ([LCDUI.md](LCDUI.md)), MMAPI ([AUDIO.md](AUDIO.md)), RMS and DeviceControl ([RMS.md](RMS.md)) are real.
+No system class is a stub any more: lcdui ([LCDUI.md](LCDUI.md)), M3G ([M3G.md](M3G.md), section «Java binding»),
+MMAPI ([AUDIO.md](AUDIO.md)), RMS and DeviceControl ([RMS.md](RMS.md)) are real, each with the limits of its document.
 
 | Limit | Status |
 |---|---|

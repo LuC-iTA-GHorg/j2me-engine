@@ -1,7 +1,8 @@
 # M3G (JSR-184) module
 
 The module lives in `port/src/m3g/`. It is a standalone C library (`m3g`) with its own C API (`m3g.h`). It does not depend on the
-Java runtime: the Java classes of `javax.microedition.m3g` bind to these functions. The only dependency is SDL2.
+Java runtime: the Java classes of `javax.microedition.m3g` bind to these functions. Dependencies: SDL2 and the DEFLATE decoder
+of the engine (`src/jar/inflate.c`).
 
 Source of truth: the JSR-184 v1.1 specification. Nothing is copied from any game.
 
@@ -16,7 +17,7 @@ Source of truth: the JSR-184 v1.1 specification. Nothing is copied from any game
 | Part | Status |
 | --- | --- |
 | Header, 12-byte identifier, file size check | supported |
-| Sections: uncompressed (scheme 0) and zlib (scheme 1), Adler-32 checked | supported (own inflate decoder, no zlib dependency) |
+| Sections: uncompressed (scheme 0) and zlib (scheme 1), Adler-32 checked | supported (the inflate decoder of the engine, no zlib dependency) |
 | External references (type 255) | read and skipped |
 | Object3D (userID), Transformable, Node base data | supported |
 | Image2D: all formats (ALPHA, LUMINANCE, LUMINANCE_ALPHA, RGB, RGBA), palettes | supported, decoded to RGBA |
@@ -97,11 +98,43 @@ Java binding map: `Loader.load` -> `m3g_load`; `Object3D.find` -> `m3g_find`; `G
 `m3g_render`; `Camera.setPerspective` -> `m3g_camera_set_perspective`; `Appearance.setMaterial`, `Texture2D.setBlending`,
 `Texture2D.setWrapping` -> the three setters of `m3g.h`.
 
+## Java binding (`port/src/m3gbind/`)
+
+The classes of `javax.microedition.m3g` are native classes of the runtime (ABI: [ENGINE.md](ENGINE.md), section 10) on
+top of this module. Provided: every member that `j2c --list-externals` reports for the target game, plus
+`Object3D.getUserID`.
+
+| Java | Native |
+| --- | --- |
+| `Loader.load(String)` | resource bytes from the JAR, `m3g_load`; returns the root-level objects (`M3GFile.roots`); `IOException` when the resource is missing or malformed |
+| `Object3D.find`, `getUserID` | `m3g_find`, `user_id` |
+| `Mesh.getSubmeshCount`, `getAppearance` | `nsub`, `sub[i].appearance` (`IndexOutOfBoundsException` outside 0..n-1) |
+| `Appearance.getTexture`, `setMaterial` | `tex[i]`, `m3g_appearance_set_material` |
+| `Texture2D.setBlending`, `setWrapping` | the setters of `m3g.h`; values outside the constants: `IllegalArgumentException` |
+| `Camera()`, `setPerspective`, `getProjection(Transform)` | `m3g_camera_create`, `m3g_camera_set_perspective`, `m3g_camera_projection`; `getProjection` returns the projection type |
+| `Background()`, `setColorClearEnable`, `setDepthClearEnable` | `m3g_background_create`, the two flags |
+| `Transform` | a 4x4 matrix (`m3g_math.c`): `set`, `setIdentity`, `invert`, `transform(float[])`, `postRotate`, `postTranslate` |
+| `Graphics3D.getInstance`, `bindTarget(Graphics)`, `clear`, `setCamera`, `render(Node, Transform)`, `releaseTarget` | one renderer on the lcdui surface ([LCDUI.md](LCDUI.md), section 8), `m3g_clear`, `m3g_set_camera`, `m3g_render`, `m3g_release_target` |
+| `Graphics3D.resetLights` | nothing to do: lights are not provided |
+
+**Objects under the GC.** Every `Object3D` is a wrapper `{holder, link, obj}`. The objects of a loaded file belong to its
+`M3GFile`; a hidden holder object owns the file and an `Object3D[]` with one wrapper per object, made on first use, so a
+native object always gives the same Java object (`==`, `Hashtable` keys). Every wrapper points to its holder: the file is
+freed by the holder's finalizer when no wrapper of it is reachable. `Camera` and `Background` made with `new` own their
+native object and free it in the finalizer. `link` keeps alive an object set by the API (`setMaterial`); `Graphics3D`
+keeps the bound `Graphics` and the current `Camera`.
+
+**Not provided** (the target game does not use them): `Image2D` as a render target, `setViewport`, lights, picking,
+animation, the getters and setters not listed above, `Loader.load(byte[], int)`. `MorphingMesh` and `SkinnedMesh` are
+read as nodes only, so they have no submeshes here. `bindTarget` uses the clip of the `Graphics` as viewport (the module
+design above); the javadoc text was not at hand to confirm it, and for the target game, whose clip is the whole screen,
+the two readings give the same frame.
+
 ## Files
 
 | File | Role |
 | --- | --- |
-| `m3g_inflate.c` | DEFLATE/zlib decoder, Adler-32 |
+| `m3g_inflate.c` | zlib wrapper and Adler-32 on the DEFLATE decoder of the engine (`src/jar/inflate.c`, library `j2me_inflate`) |
 | `m3g_png.c` | PNG reader (all color types and depths) and writer |
 | `m3g_load.c`, `m3g_parse_*.c` | file structure and per-class parsers |
 | `m3g_scene.c`, `m3g_math.c` | scene helpers, 4x4 matrices |
