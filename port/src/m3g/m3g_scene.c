@@ -207,3 +207,19 @@ void m3g_texture_set_wrapping(M3GTexture2D *t, int wrap_s, int wrap_t)
     t->wrap_s = (uint8_t)wrap_s;
     t->wrap_t = (uint8_t)wrap_t;
 }
+
+M3GBackground *m3g_background_create(void)
+{
+    M3GBackground *b = (M3GBackground *)calloc(1, sizeof *b);
+    if (b) {
+        b->o.type = M3G_T_BACKGROUND;
+        b->mode_x = b->mode_y = M3G_BG_BORDER;
+        b->depth_clear = b->color_clear = 1;
+    }
+    return b;
+}
+
+void m3g_background_free(M3GBackground *bg)
+{
+    free(bg);
+}

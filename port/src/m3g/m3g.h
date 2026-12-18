@@ -35,6 +35,9 @@ int m3g_camera_projection(const M3GCamera *cam, M3GMatrix *out);
 M3GCamera *m3g_camera_create(void);
 void m3g_camera_free(M3GCamera *cam);
 void m3g_camera_set_perspective(M3GCamera *cam, float fovy_deg, float aspect, float near_d, float far_d);
+/* A new Background owned by the caller (Background()): transparent black, no image, BORDER modes, both clears on. */
+M3GBackground *m3g_background_create(void);
+void m3g_background_free(M3GBackground *bg);
 
 /* Setters used by the game on loaded objects (Appearance.setMaterial, Texture2D.setBlending / setWrapping). */
 void m3g_appearance_set_material(M3GAppearance *a, M3GMaterial *m);
