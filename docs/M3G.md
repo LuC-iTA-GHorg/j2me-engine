@@ -106,15 +106,15 @@ top of this module. Provided: every member that `j2c --list-externals` reports f
 
 | Java | Native |
 | --- | --- |
-| `Loader.load(String)` | resource bytes from the JAR, `m3g_load`; returns the root-level objects (`M3GFile.roots`); `IOException` when the resource is missing or malformed |
+| `Loader.load(String)` | JAR resource, `m3g_load`; root-level objects (`M3GFile.roots`); `IOException` if missing or malformed |
 | `Object3D.find`, `getUserID` | `m3g_find`, `user_id` |
 | `Mesh.getSubmeshCount`, `getAppearance` | `nsub`, `sub[i].appearance` (`IndexOutOfBoundsException` outside 0..n-1) |
 | `Appearance.getTexture`, `setMaterial` | `tex[i]`, `m3g_appearance_set_material` |
 | `Texture2D.setBlending`, `setWrapping` | the setters of `m3g.h`; values outside the constants: `IllegalArgumentException` |
-| `Camera()`, `setPerspective`, `getProjection(Transform)` | `m3g_camera_create`, `m3g_camera_set_perspective`, `m3g_camera_projection`; `getProjection` returns the projection type |
+| `Camera()`, `setPerspective`, `getProjection` | `m3g_camera_create`, `_set_perspective`, `m3g_camera_projection`; returns the type |
 | `Background()`, `setColorClearEnable`, `setDepthClearEnable` | `m3g_background_create`, the two flags |
 | `Transform` | a 4x4 matrix (`m3g_math.c`): `set`, `setIdentity`, `invert`, `transform(float[])`, `postRotate`, `postTranslate` |
-| `Graphics3D.getInstance`, `bindTarget(Graphics)`, `clear`, `setCamera`, `render(Node, Transform)`, `releaseTarget` | one renderer on the lcdui surface ([LCDUI.md](LCDUI.md), section 8), `m3g_clear`, `m3g_set_camera`, `m3g_render`, `m3g_release_target` |
+| `Graphics3D` `bindTarget`, `clear`, `setCamera`, `render`, `releaseTarget` | lcdui surface ([LCDUI.md](LCDUI.md), §8), `m3g_*` calls |
 | `Graphics3D.resetLights` | nothing to do: lights are not provided |
 
 **Objects under the GC.** Every `Object3D` is a wrapper `{holder, link, obj}`. The objects of a loaded file belong to its
