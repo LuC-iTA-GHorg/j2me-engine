@@ -1,0 +1,242 @@
+/*
+ * m3g_png.c - PNG decoder (non-interlaced) and encoder (stored blocks). See m3g_png.h.
+ *
+ * Source: PNG specification (ISO/IEC 15948): chunk layout, scanline filters 0-4, color types and bit depths.
+ * Status: certain (decodes the texture files of the target game; written files open in common viewers).
+ */
+#include "m3g_png.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "m3g_inflate.h"
+
+typedef struct {
+    uint32_t w, h;
+    int depth, ctype, channels;
+    uint8_t pal[256][4];
+    int npal;
+} PngInfo;
+
+static uint32_t be32(const uint8_t *p)
+{
+    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
+}
+
+static int paeth(int a, int b, int c)
+{
+    int p = a + b - c, pa = abs(p - a), pb = abs(p - b), pc = abs(p - c);
+    return (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
+}
+
+static void unfilter(uint8_t *data, size_t stride, uint32_t h, int bpp)
+{
+    uint32_t y;
+    size_t x;
+    for (y = 0; y < h; y++) {
+        uint8_t *row = data + y * (stride + 1) + 1;
+        const uint8_t *prev = y ? row - (stride + 1) : NULL;
+        int f = row[-1];
+        for (x = 0; x < stride; x++) {
+            int a = x >= (size_t)bpp ? row[x - (size_t)bpp] : 0, b = prev ? prev[x] : 0;
+            int c = (prev && x >= (size_t)bpp) ? prev[x - (size_t)bpp] : 0;
+            int add = f == 1 ? a : f == 2 ? b : f == 3 ? (a + b) / 2 : f == 4 ? paeth(a, b, c) : 0;
+            row[x] = (uint8_t)(row[x] + add);
+        }
+    }
+}
+
+static void expand_row(const PngInfo *pi, const uint8_t *row, uint8_t *out)
+{
+    uint32_t x;
+    for (x = 0; x < pi->w; x++) {
+        uint8_t *d = out + x * 4;
+        int v[4] = {0, 0, 0, 255}, k;
+        if (pi->depth < 8) {
+            int perbyte = 8 / pi->depth, shift = 8 - pi->depth * (int)(x % (uint32_t)perbyte + 1);
+            int s = (row[x / (uint32_t)perbyte] >> shift) & ((1 << pi->depth) - 1);
+            if (pi->ctype == 3) {
+                memcpy(d, pi->pal[s < pi->npal ? s : 0], 4);
+            } else {
+                d[0] = d[1] = d[2] = (uint8_t)(s * 255 / ((1 << pi->depth) - 1));
+                d[3] = 255;
+            }
+            continue;
+        }
+        for (k = 0; k < pi->channels; k++) {
+            v[k] = row[(x * (uint32_t)pi->channels + (uint32_t)k) * (uint32_t)(pi->depth / 8)];
+        }
+        if (pi->ctype == 3) {
+            memcpy(d, pi->pal[v[0] < pi->npal ? v[0] : 0], 4);
+        } else if (pi->ctype == 0 || pi->ctype == 4) {
+            d[0] = d[1] = d[2] = (uint8_t)v[0];
+            d[3] = (uint8_t)(pi->ctype == 4 ? v[1] : 255);
+        } else {
+            d[0] = (uint8_t)v[0]; d[1] = (uint8_t)v[1]; d[2] = (uint8_t)v[2];
+            d[3] = (uint8_t)(pi->ctype == 6 ? v[3] : 255);
+        }
+    }
+}
+
+static int read_chunks(const uint8_t *data, size_t len, PngInfo *pi, uint8_t **idat, size_t *idat_len)
+{
+    size_t pos = 8;
+    *idat = NULL;
+    *idat_len = 0;
+    while (pos + 12 <= len) {
+        uint32_t clen = be32(data + pos);
+        const uint8_t *type = data + pos + 4, *body = data + pos + 8;
+        if (clen > len - pos - 12) {
+            return -1;
+        }
+        if (!memcmp(type, "IHDR", 4) && clen >= 13) {
+            pi->w = be32(body);
+            pi->h = be32(body + 4);
+            pi->depth = body[8];
+            pi->ctype = body[9];
+            if (body[12] != 0) return -1;       /* interlaced */
+        } else if (!memcmp(type, "PLTE", 4)) {
+            uint32_t i;
+            for (i = 0; i < clen / 3 && i < 256; i++) {
+                pi->pal[i][0] = body[i * 3]; pi->pal[i][1] = body[i * 3 + 1]; pi->pal[i][2] = body[i * 3 + 2];
+                pi->pal[i][3] = 255;
+            }
+            pi->npal = (int)(clen / 3 < 256 ? clen / 3 : 256);
+        } else if (!memcmp(type, "tRNS", 4) && pi->ctype == 3) {
+            uint32_t i;
+            for (i = 0; i < clen && i < 256; i++) pi->pal[i][3] = body[i];
+        } else if (!memcmp(type, "IDAT", 4)) {
+            uint8_t *n = (uint8_t *)realloc(*idat, *idat_len + clen);
+            if (!n) return -1;
+            memcpy(n + *idat_len, body, clen);
+            *idat = n;
+            *idat_len += clen;
+        } else if (!memcmp(type, "IEND", 4)) {
+            break;
+        }
+        pos += 12 + clen;
+    }
+    return *idat ? 0 : -1;
+}
+
+uint8_t *m3g_png_decode(const uint8_t *data, size_t len, int *w, int *h)
+{
+    static const uint8_t sig[8] = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+    PngInfo pi;
+    uint8_t *idat, *raw = NULL, *out = NULL;
+    size_t idat_len, stride, rawlen;
+    uint32_t y;
+    memset(&pi, 0, sizeof pi);
+    if (len < 33 || memcmp(data, sig, 8) != 0 || read_chunks(data, len, &pi, &idat, &idat_len) != 0) {
+        return NULL;
+    }
+    pi.channels = pi.ctype == 0 ? 1 : pi.ctype == 2 ? 3 : pi.ctype == 3 ? 1 : pi.ctype == 4 ? 2 : 4;
+    if (pi.w == 0 || pi.h == 0 || pi.w > 16384 || pi.h > 16384 || (pi.depth != 1 && pi.depth != 2 && pi.depth != 4 &&
+        pi.depth != 8 && pi.depth != 16) || (pi.ctype != 0 && pi.ctype != 2 && pi.ctype != 3 && pi.ctype != 4 && pi.ctype != 6)) {
+        free(idat);
+        return NULL;
+    }
+    stride = ((size_t)pi.w * (size_t)pi.channels * (size_t)pi.depth + 7) / 8;
+    rawlen = (stride + 1) * pi.h;
+    raw = (uint8_t *)malloc(rawlen);
+    out = (uint8_t *)malloc((size_t)pi.w * pi.h * 4);
+    if (!raw || !out || m3g_zlib_decompress(idat, idat_len, raw, rawlen) != 0) {
+        free(idat); free(raw); free(out);
+        return NULL;
+    }
+    free(idat);
+    unfilter(raw, stride, pi.h, pi.depth >= 8 ? pi.channels * (pi.depth / 8) : 1);
+    for (y = 0; y < pi.h; y++) {
+        expand_row(&pi, raw + y * (stride + 1) + 1, out + (size_t)y * pi.w * 4);
+    }
+    free(raw);
+    *w = (int)pi.w;
+    *h = (int)pi.h;
+    return out;
+}
+
+uint8_t *m3g_png_load_file(const char *path, int *w, int *h)
+{
+    FILE *f = fopen(path, "rb");
+    uint8_t *buf, *img;
+    long n;
+    if (!f) {
+        return NULL;
+    }
+    fseek(f, 0, SEEK_END);
+    n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    buf = (uint8_t *)malloc(n > 0 ? (size_t)n : 1);
+    if (!buf || n <= 0 || fread(buf, 1, (size_t)n, f) != (size_t)n) {
+        free(buf);
+        fclose(f);
+        return NULL;
+    }
+    fclose(f);
+    img = m3g_png_decode(buf, (size_t)n, w, h);
+    free(buf);
+    return img;
+}
+
+static uint32_t crc32_update(uint32_t crc, const uint8_t *p, size_t n)
+{
+    static uint32_t table[256];
+    size_t i;
+    if (!table[1]) {
+        uint32_t k, j;
+        for (k = 0; k < 256; k++) {
+            uint32_t c = k;
+            for (j = 0; j < 8; j++) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            table[k] = c;
+        }
+    }
+    crc = ~crc;
+    for (i = 0; i < n; i++) crc = table[(crc ^ p[i]) & 0xFF] ^ (crc >> 8);
+    return ~crc;
+}
+
+static void put32(FILE *f, uint32_t v)
+{
+    uint8_t b[4] = {(uint8_t)(v >> 24), (uint8_t)(v >> 16), (uint8_t)(v >> 8), (uint8_t)v};
+    fwrite(b, 1, 4, f);
+}
+
+static void write_chunk(FILE *f, const char *type, const uint8_t *body, size_t n)
+{
+    uint32_t crc = crc32_update(0, (const uint8_t *)type, 4);
+    put32(f, (uint32_t)n);
+    fwrite(type, 1, 4, f);
+    if (n) fwrite(body, 1, n, f);
+    put32(f, n ? crc32_update(crc, body, n) : crc);
+}
+
+
+int m3g_png_write(const char *path, const uint8_t *rgba, int w, int h)
+{
+    static const uint8_t sig[8] = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+    uint8_t ihdr[13] = {0};
+    size_t stride = (size_t)w * 4, zlen = 0;
+    uint8_t *raw = (uint8_t *)malloc((stride + 1) * (size_t)h), *z;
+    FILE *f;
+    int y;
+    if (!raw) return -1;
+    for (y = 0; y < h; y++) {
+        raw[(size_t)y * (stride + 1)] = 0;
+        memcpy(raw + (size_t)y * (stride + 1) + 1, rgba + (size_t)y * stride, stride);
+    }
+    z = m3g_zlib_store(raw, (stride + 1) * (size_t)h, &zlen);
+    free(raw);
+    f = fopen(path, "wb");
+    if (!z || !f) { free(z); if (f) fclose(f); return -1; }
+    ihdr[0] = (uint8_t)(w >> 24); ihdr[1] = (uint8_t)(w >> 16); ihdr[2] = (uint8_t)(w >> 8); ihdr[3] = (uint8_t)w;
+    ihdr[4] = (uint8_t)(h >> 24); ihdr[5] = (uint8_t)(h >> 16); ihdr[6] = (uint8_t)(h >> 8); ihdr[7] = (uint8_t)h;
+    ihdr[8] = 8;
+    ihdr[9] = 6;
+    fwrite(sig, 1, 8, f);
+    write_chunk(f, "IHDR", ihdr, 13);
+    write_chunk(f, "IDAT", z, zlen);
+    write_chunk(f, "IEND", NULL, 0);
+    free(z);
+    return fclose(f) == 0 ? 0 : -1;
+}

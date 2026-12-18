@@ -1,0 +1,102 @@
+/*
+ * m3gview_selftest.c - checks the parts of the loader the game's file does not exercise.
+ *
+ * The game's M3G file is uncompressed (compression scheme 0). The test rewrites its object section as a zlib section
+ * (scheme 1), loads both and compares them; it also checks the matrix inverse. Deflate with Huffman codes is
+ * covered by the PNG decoder (the HD texture files are real deflate streams).
+ */
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "m3g_inflate.h"
+#include "m3gview.h"
+
+static void put32(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16);
+    p[3] = (uint8_t)(v >> 24);
+}
+
+static uint32_t get32(const uint8_t *p)
+{
+    return p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+/* Rebuilds `data` with its last section (the scene objects) stored as a zlib section. The size and checksum fields of
+ * the header section are patched to match the new file size. */
+static uint8_t *recompress(const uint8_t *data, size_t size, size_t *out_size)
+{
+    size_t pos = 12, last = 0, zlen = 0, new_total, s0;
+    uint32_t ulen;
+    uint8_t *z, *out;
+    while (pos < size) {
+        last = pos;
+        pos += get32(data + pos + 1);
+    }
+    ulen = get32(data + last + 5);
+    z = m3g_zlib_store(data + last + 9, ulen, &zlen);
+    if (!z) return NULL;
+    new_total = 13 + zlen;
+    out = (uint8_t *)malloc(last + new_total);
+    memcpy(out, data, last);
+    out[last] = 1;
+    put32(out + last + 1, (uint32_t)new_total);
+    put32(out + last + 5, ulen);
+    memcpy(out + last + 9, z, zlen);
+    put32(out + last + new_total - 4, m3g_adler32(1, out + last, new_total - 4));
+    s0 = get32(out + 13);                                   /* header section: total file size at offset 29 */
+    put32(out + 29, (uint32_t)(last + new_total));
+    put32(out + 12 + s0 - 4, m3g_adler32(1, out + 12, s0 - 4));
+    *out_size = last + new_total;
+    free(z);
+    return out;
+}
+
+static int check_inverse(void)
+{
+    M3GMatrix a, b, c;
+    int i;
+    m3g_mat_identity(&a);
+    m3g_mat_post_translate(&a, 3.0f, -2.0f, 7.0f);
+    m3g_mat_post_rotate(&a, 33.0f, 0.3f, 0.8f, -0.5f);
+    m3g_mat_post_scale(&a, 2.0f, 0.5f, 3.0f);
+    b = a;
+    if (!m3g_mat_invert(&b)) return 1;
+    m3g_mat_mul(&c, &a, &b);
+    for (i = 0; i < 16; i++) {
+        if (fabsf(c.m[i] - ((i % 5 == 0) ? 1.0f : 0.0f)) > 1e-4f) return 1;
+    }
+    return 0;
+}
+
+int selftest(const uint8_t *data, size_t size)
+{
+    size_t zsize = 0;
+    uint8_t *z = recompress(data, size, &zsize);
+    M3GFile *a = NULL, *b = NULL;
+    char err[200];
+    int rc = 0;
+    if (m3g_load(data, size, &a, err, sizeof err) != 0 || !z || m3g_load(z, zsize, &b, err, sizeof err) != 0) {
+        printf("selftest: load failed: %s\n", err);
+        rc = 1;
+    } else if (a->count != b->count || a->nroots != b->nroots) {
+        printf("selftest: object counts differ (%u / %u)\n", a->count, b->count);
+        rc = 1;
+    } else {
+        printf("selftest: zlib section (scheme 1) loads %u objects, same as the uncompressed file\n", b->count);
+    }
+    if (check_inverse()) {
+        printf("selftest: matrix inverse FAILED\n");
+        rc = 1;
+    } else {
+        printf("selftest: matrix inverse ok\n");
+    }
+    m3g_file_free(a);
+    m3g_file_free(b);
+    free(z);
+    return rc;
+}

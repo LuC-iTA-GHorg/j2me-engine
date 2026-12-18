@@ -23,3 +23,6 @@ j2c <game.jar> --list-externals                list the system members the JAR n
 
 The generated files are derived from the game: they stay in the build folder and are never committed.
 See [docs/ENGINE.md](../../docs/ENGINE.md).
+
+`m3gview/`: test tool of the M3G module (object tree, renders of every mesh, test scenes, image comparison).
+See [docs/M3G.md](../../docs/M3G.md).
