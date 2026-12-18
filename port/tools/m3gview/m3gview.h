@@ -21,7 +21,7 @@ int target_open(Target *t, int scale, const char *hd_dir, int hd);
 void target_close(Target *t);
 void target_fill(Target *t, uint8_t r, uint8_t g, uint8_t b);
 int target_save(Target *t, const char *path);
-/* Reads a scene description file and renders it (see research/m3g/scenes in the dev repository). */
+/* Reads a scene description file and renders it (format at the top of m3gview_sceneio.c). */
 int render_scene_file(const M3GFile *f, const char *scene_path, const char *out_png, int scale, const char *hd_dir);
 /* Compares two PNG files: prints difference statistics and writes a side-by-side image (A | B | difference x4). */
 int diff_images(const char *a_path, const char *b_path, const char *out_png);

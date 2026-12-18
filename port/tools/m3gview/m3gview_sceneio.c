@@ -6,7 +6,7 @@
  *   bg R G B                background color of the target
  *   clip X Y W H            clip rectangle of the 2D Graphics at bindTarget (the viewport stays the whole screen)
  *   mesh ID X Y Z RZ RY     mesh with user id ID: translate(X,Y,Z), rotate RZ degrees about Z, then RY about Y
- * The mesh transform order is the one the game uses (class_10: postTranslate, postRotate Z, postRotate Y).
+ * The mesh transform order is the one the game uses (postTranslate, postRotate Z, postRotate Y).
  * The same file is read by the Java reference program that renders the scene with the emulator's M3G.
  */
 #include <stdio.h>

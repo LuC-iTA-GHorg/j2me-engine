@@ -1,9 +1,9 @@
 /*
  * m3gview_scene.c - the meshes of the game and the test scene.
  *
- * The user ids are the ones the game looks up with World.find (see docs/FORMATI.md of the dev repository); the
- * camera follows the game: Camera.setPerspective(fov * (h/w * 0.7 + 0.3), w/h * 0.7 + 0.3, 10, 10000) and a
- * camera-to-world transform that is a pure translation (the camera looks along -Z).
+ * The user ids are the ones the game looks up with World.find; the camera follows the game:
+ * Camera.setPerspective(fov * (h/w * 0.7 + 0.3), w/h * 0.7 + 0.3, 10, 10000) and a camera-to-world transform
+ * that is a pure translation (the camera looks along -Z).
  */
 #include <math.h>
 #include <stdio.h>
@@ -25,7 +25,7 @@ void scene_translation(M3GMatrix *m, float x, float y, float z)
     m3g_mat_post_translate(m, x, y, z);
 }
 
-/* Projects a point like the game does (class_3.method_21): view, projection, then to screen pixels. */
+/* Projects a point like the game does: view, projection, then to screen pixels. */
 void scene_project(const M3GCamera *cam, const M3GMatrix *cam_to_world, int w, int h, float p[4])
 {
     M3GMatrix view = *cam_to_world, proj;
@@ -37,7 +37,7 @@ void scene_project(const M3GCamera *cam, const M3GMatrix *cam_to_world, int w, i
     p[1] = -0.5f * (float)h * p[1] / p[3] + (float)(h >> 1);
 }
 
-/* The camera distance the game computes at start (House.method_127): from z = 128 in steps of 100 until the point
+/* The camera distance the game computes at start: from z = 128 in steps of 100 until the point
  * (0, -384, 128) is projected at most 33 pixels below the middle of the screen. Uses the 60 degree start camera. */
 float scene_game_camera_z(int w, int h)
 {
@@ -57,7 +57,7 @@ float scene_game_camera_z(int w, int h)
     return z;
 }
 
-/* What the game does to every mesh it loads (class_10.method_197): remove the Material, texture blending REPLACE (228)
+/* What the game does to every mesh it loads: remove the Material, texture blending REPLACE (228)
  * and wrapping CLAMP (240). Calling it twice is harmless. */
 void scene_prepare_game_mesh(M3GMesh *m)
 {
