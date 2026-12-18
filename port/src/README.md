@@ -12,7 +12,7 @@ The architecture and the native ABI are described in [docs/ENGINE.md](../../docs
 | `midp/` | MIDlet lifecycle and the **stub** of the M3G classes (`stub_m3g.c`) |
 | `lcdui/` | lcdui on SDL2: window, loop, keys, Graphics, Image, Font, HD images ([docs/LCDUI.md](../../docs/LCDUI.md)) |
 | `media/` | MMAPI: MIDI file reader, sequencer, TinySoundFont, mixer, SDL2 audio, `Manager`/`Player` ([docs/AUDIO.md](../../docs/AUDIO.md)) |
-| `rms/` | `RecordStore` in files of a per-user folder, atomic save ([docs/ENGINE.md](../../docs/ENGINE.md), section 12) |
+| `rms/` | `RecordStore` in files of a per-user folder, atomic save ([docs/RMS.md](../../docs/RMS.md)) |
 | `device/` | `com.nokia.mid.ui.DeviceControl`: vibration (no-op, one attach point) and lights |
 | `m3g/` | M3G (JSR-184): file loader, software renderer on SDL2, HD textures; not yet bound to the Java classes ([docs/M3G.md](../../docs/M3G.md)) |
 
