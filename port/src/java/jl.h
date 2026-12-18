@@ -125,6 +125,8 @@ void jl_throwable_print(jref t);                      /* printStackTrace() on st
 void jl_init(void);                                   /* System.out and other static state */
 jlong rt_time_millis(void);
 void rt_platform_sleep(jlong ms);
+/* Path of the first *.jar in the folder of the executable (Windows); 0 when found, -1 otherwise. */
+int rt_platform_find_jar(char *path, size_t size);
 /* Called by Thread.sleep / Thread.yield: the MIDP layer installs a hook that pumps events and paints. */
 void rt_set_sleep_hook(void (*hook)(jlong ms));
 void rt_sleep(jlong ms);

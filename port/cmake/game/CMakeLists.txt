@@ -1,0 +1,20 @@
+# Build of one game: the C that j2c wrote from the user's JAR plus the engine, as <GAME_NAME>.exe in <GAME_OUT>.
+# Driven by build.bat:  cmake -S port/cmake/game -B <dir> -DENGINE_PORT=<engine>/port -DGAME_NAME=<name>
+#                       -DGAME_GEN=<folder of the generated C> -DGAME_OUT=<folder of the executable>
+# The generated C is never committed (see j2me.cmake).
+cmake_minimum_required(VERSION 3.16)
+project(j2me_game C)
+
+foreach(var ENGINE_PORT GAME_NAME GAME_GEN GAME_OUT)
+    if(NOT ${var})
+        message(FATAL_ERROR "${var} is not set")
+    endif()
+endforeach()
+
+add_subdirectory(${ENGINE_PORT} engine)
+j2me_add_game(${GAME_NAME} "${GAME_GEN}")
+# One folder for the executable with every generator (Visual Studio would add Release\ or Debug\)
+set_target_properties(${GAME_NAME} PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${GAME_OUT}"
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG "${GAME_OUT}"
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${GAME_OUT}")

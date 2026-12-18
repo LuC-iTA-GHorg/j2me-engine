@@ -80,7 +80,7 @@ function Build-Tests([string]$cm, [string[]]$names) {
     $rc = Invoke-Quiet $cm @("-S", $PSScriptRoot, "-B", $b, "-DENGINE_PORT=$($port -replace '\\', '/')", "-DGEN_ROOT=$gen",
         "-DTESTS=$($names -join ';')") $log "$log.err"
     if ($rc -eq 0) { $rc = Invoke-Quiet $cm @("--build", $b, "--config", "Release") "$log.build" "$log.build.err" }
-    $warnings = Select-String -Path "$log.build" -Pattern "warning C\d+|error C\d+" | Measure-Object
+    $warnings = Select-String -Path "$log.build" -Pattern "warning C\d+|error C\d+|warning:|error:" | Measure-Object
     if ($rc -ne 0) { throw "building the tests failed (see $log.build)" }
     return @{ Dir = $b; Warnings = $warnings.Count }
 }

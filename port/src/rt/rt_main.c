@@ -25,10 +25,12 @@ static void deadline_hook(jlong ms)
 
 static int parse_options(int argc, char **argv)
 {
+	int have_jar = 0;
 	for (int i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "--jar") == 0 && i + 1 < argc) {
 			if (rt_resource_open(argv[++i]) != 0)
 				return -1;
+			have_jar = 1;
 		} else if (strcmp(argv[i], "--run-ms") == 0 && i + 1 < argc) {
 			deadline = rt_time_millis() + atoi(argv[++i]);
 			inner_hook = rt_platform_sleep;
@@ -38,6 +40,10 @@ static int parse_options(int argc, char **argv)
 			return -1;
 		}
 	}
+	/* without --jar: the JAR next to the executable (a game build puts the user's JAR there) */
+	char path[1024];
+	if (!have_jar && rt_platform_find_jar(path, sizeof path) == 0 && rt_resource_open(path) != 0)
+		return -1;
 	return 0;
 }
 

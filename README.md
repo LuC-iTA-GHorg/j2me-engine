@@ -10,7 +10,7 @@ build time, and the runtime provides the libraries the game calls. No emulator, 
 ## Status
 
 **In development.** The translator and the Java runtime work: `j2c` translates a whole MIDlet JAR, the output
-builds at `/W4` together with the runtime, and the test classes in `port\tests\` print the same output as `java`.
+builds at `/W4` (MSVC) and `-Wall -Wextra` (GCC) without warnings, and the test classes in `port\tests\` print the same output as `java`.
 Graphics, 3D, sound and record stores are still stubs that do nothing (see [docs/ENGINE.md](docs/ENGINE.md)).
 The first game that drives the work is a port of *Tower Bloxx* (see `tower-bloxx-j2me-port`); the engine is meant to be
 usable by other MIDP 2.0 games later.
@@ -26,6 +26,42 @@ usable by other MIDP 2.0 games later.
 | MMAPI | MIDI playback with a SoundFont (TinySoundFont) |
 | RMS | record stores kept in files |
 | Device extras | vibration (no-op), `com.nokia.mid.ui` helpers |
+
+## Requirements
+
+- Windows 10 or 11, 64-bit, and git.
+- About 100 MB of free space for the portable build tools (GCC, SDL2), downloaded only on request.
+  Alternatively Visual Studio 2022 (or its Build Tools) with the C++ and CMake components: `build.bat msvc`.
+- A JDK (17 or newer) only to run the tests in `port\tests\` (`JAVA_HOME`, or `tools\setup_tools.bat test`).
+
+## Building
+
+```bat
+git clone https://github.com/LuC-iTA-GHorg/j2me-engine.git
+cd j2me-engine
+build.bat
+```
+
+The first time, `tools\setup_tools.bat` lists what it is going to download (w64devkit with GCC, CMake and Ninja,
+and SDL2), with URL, size and SHA-256 of every file, asks for confirmation and checks each hash before
+unpacking. Everything goes into `tools\` (ignored by git); nothing is installed on the system.
+`build.bat` builds the translator `j2c` and the runtime into `build\engine\` and runs the tests; GCC
+(`-Wall -Wextra`) and MSVC (`/W4`) both build without warnings. Options: `debug`, `clean`, `msvc`; after
+switching between `msvc` and GCC run `build.bat clean` first.
+
+## Building a game
+
+A game repository (such as `tower-bloxx-j2me-port`) contains the engine as a git submodule in `engine\` and a
+small `build.bat` that sets `GAME_NAME` (name of the executable), `GAME_JAR` (the user's own JAR) and
+`GAME_MIDLET` (class of the MIDlet) and calls `engine\build.bat`. The engine translates the JAR to C into
+`build\gen\` and compiles it into `build\<GAME_NAME>.exe`, with `SDL2.dll` and the JAR next to it.
+`tools\make_dist.bat` collects what is needed to play in `dist\`. `build\` and `dist\` contain files derived
+from the game and are never committed or published.
+
+## Running
+
+A built game reads the resources of the JAR that is next to its executable (`--jar FILE` selects another)
+and accepts `--run-ms N` (exit after N milliseconds: headless smoke test).
 
 ## Layout
 
@@ -48,7 +84,7 @@ the game, and compiled together with the engine; it is never stored in a reposit
 |---|---|---|
 | SDL2 | zlib | window, input, audio output, 2D drawing |
 | TinySoundFont | MIT | MIDI synthesis with a SoundFont |
-| w64devkit (GCC) | Unlicense (tools); GCC runtime exceptions | portable compiler downloaded on request |
+| w64devkit (GCC, CMake, Ninja) | Unlicense (tools); GCC runtime exceptions | portable compiler downloaded on request |
 
 ## License
 
