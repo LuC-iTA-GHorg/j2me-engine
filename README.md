@@ -9,8 +9,10 @@ build time, and the runtime provides the libraries the game calls. No emulator, 
 
 ## Status
 
-**In development.** Nothing builds yet: this repository only has its layout and documents. The first game
-that drives the work is a port of *Tower Bloxx* (see `tower-bloxx-j2me-port`); the engine is meant to be
+**In development.** The translator and the Java runtime work: `j2c` translates a whole MIDlet JAR, the output
+builds at `/W4` together with the runtime, and the test classes in `port\tests\` print the same output as `java`.
+Graphics, 3D, sound and record stores are still stubs that do nothing (see [docs/ENGINE.md](docs/ENGINE.md)).
+The first game that drives the work is a port of *Tower Bloxx* (see `tower-bloxx-j2me-port`); the engine is meant to be
 usable by other MIDP 2.0 games later.
 
 ## Goal
@@ -31,7 +33,8 @@ usable by other MIDP 2.0 games later.
 |---|---|
 | `port\src\` | the runtime (C11 + SDL2), one module per task |
 | `port\tools\` | the bytecode-to-C translator |
-| `docs\` | technical documents of the engine |
+| `port\tests\` | own Java test classes and the script that compares their translation with `java` |
+| `docs\` | technical documents of the engine ([ENGINE.md](docs/ENGINE.md): architecture and native ABI) |
 
 ## Using the engine from a game repository
 

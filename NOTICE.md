@@ -11,6 +11,8 @@ its owner. They are mentioned only to identify the platform this runtime is comp
 
 - A runtime written from scratch for this project (`port\src\`) and a translator (`port\tools\`).
 - Documents that describe the engine.
+- Small Java test classes written for this project (`port\tests\java\`), used only to check the translator
+  against a standard JDK.
 - Third-party components with their own licenses (see `README.md`).
 
 ## What this repository does NOT contain
