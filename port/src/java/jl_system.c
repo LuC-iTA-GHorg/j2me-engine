@@ -18,6 +18,8 @@ static jref pending;   /* Object[] of started threads not run yet */
 static jint npending;
 static jref current;   /* the thread whose run() is executing, or NULL */
 static RtSleepHook sleep_hook = rt_platform_sleep;
+static void (*pumps[4])(void); /* services run on the game thread at every sleep (media events) */
+static int npumps;
 
 jref jio_print_stream_new(int to_stderr);
 
@@ -117,6 +119,15 @@ RtClass java_lang_Runtime__class = {.name = "java/lang/Runtime", .super = &java_
 
 /* ---------------------------------------------------------------- Thread */
 
+void rt_add_sleep_pump(void (*pump)(void))
+{
+	for (int i = 0; i < npumps; i++)
+		if (pumps[i] == pump)
+			return;
+	if (npumps < (int)(sizeof(pumps) / sizeof(pumps[0])))
+		pumps[npumps++] = pump;
+}
+
 RtSleepHook rt_set_sleep_hook(RtSleepHook hook)
 {
 	RtSleepHook old = sleep_hook;
@@ -178,6 +189,8 @@ void rt_sleep(jlong ms)
 {
 	if (npending > 0)
 		jl_thread_run_pending();
+	for (int i = 0; i < npumps; i++)
+		pumps[i]();
 	sleep_hook(ms);
 }
 

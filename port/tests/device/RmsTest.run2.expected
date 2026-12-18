@@ -1,0 +1,20 @@
+-- run 2
+records: 3
+next id: 5
+BRAVO-NEW
+charlie
+size 4: 0
+seen by the first object: 4
+int a: 7
+int b: -3
+flag: true
+Tower
+int a: 123456789
+int b: 99
+flag: true
+Tower
+store persist
+store settings
+store towermode
+stores: none
+delete again: RecordStoreNotFoundException

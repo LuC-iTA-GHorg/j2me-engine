@@ -131,6 +131,8 @@ typedef void (*RtSleepHook)(jlong ms);
 RtSleepHook rt_set_sleep_hook(RtSleepHook hook);
 /* Path of the first *.jar in the folder of the executable (Windows); 0 when found, -1 otherwise. */
 int rt_platform_find_jar(char *path, size_t size);
+/* Registers a service that Thread.sleep / Thread.yield run, on the calling (game) thread, before the sleep hook. */
+void rt_add_sleep_pump(void (*pump)(void));
 void rt_sleep(jlong ms);
 /* Runs the threads started with Thread.start() that have not run yet (cooperative, one at a time). */
 void jl_thread_run_pending(void);

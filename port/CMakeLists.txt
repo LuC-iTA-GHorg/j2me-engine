@@ -52,8 +52,8 @@ add_library(j2me_rt STATIC
 target_include_directories(j2me_rt PUBLIC src/rt src/java src/midp)
 j2me_warnings(j2me_rt)
 
-# MIDP on SDL2: the MIDlet launcher, lcdui (window, Graphics, Image with HD, Font, keys) and the stubs still left
-# (M3G classes, MMAPI, RMS, Nokia DeviceControl). PNG decoding and Scale2x come from the M3G module. Built only
+# MIDP on SDL2: the MIDlet launcher, lcdui (window, Graphics, Image with HD, Font, keys, FullCanvas) and the M3G
+# classes, still a stub. PNG decoding and Scale2x come from the M3G module. Built only
 # when SDL2 is found (-DSDL2_DIR=<folder with sdl2-config.cmake>): games need it, the translator tests do not.
 find_package(SDL2 QUIET)
 if(SDL2_FOUND)
@@ -61,7 +61,6 @@ if(SDL2_FOUND)
     add_subdirectory(src/m3g)
     add_library(j2me_midp STATIC
         src/midp/midlet.c
-        src/midp/stub_device.c
         src/midp/stub_m3g.c
         src/lcdui/lcd_config.c
         src/lcdui/lcd_display.c
@@ -80,5 +79,9 @@ if(SDL2_FOUND)
     target_link_libraries(j2me_midp PUBLIC j2me_rt m3g SDL2::SDL2)
     j2me_warnings(j2me_midp)
 endif()
+
+# MMAPI, RMS and DeviceControl (src/media, src/rms, src/device), with optional SDL2 audio and TinySoundFont.
+include(cmake/media.cmake)
+j2me_add_media(j2me_rt)
 
 include(cmake/j2me.cmake)

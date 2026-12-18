@@ -11,8 +11,9 @@ build time, and the runtime provides the libraries the game calls. No emulator, 
 
 **In development.** The translator and the Java runtime work: `j2c` translates a whole MIDlet JAR, the output
 builds at `/W4` (MSVC) and `-Wall -Wextra` (GCC) without warnings, and the test classes in `port\tests\` print the same output as `java`.
-The lcdui module opens an SDL2 window and draws the game's screens ([docs/LCDUI.md](docs/LCDUI.md)); 3D, sound and
-record stores are still stubs that do nothing (see [docs/ENGINE.md](docs/ENGINE.md)).
+The lcdui module opens an SDL2 window and draws the game's screens ([docs/LCDUI.md](docs/LCDUI.md)); sound (MIDI on a
+SoundFont), record stores and `DeviceControl` work ([docs/AUDIO.md](docs/AUDIO.md)); 3D is still a stub that draws nothing
+(see [docs/ENGINE.md](docs/ENGINE.md)).
 The first game that drives the work is a port of *Tower Bloxx* (see `tower-bloxx-j2me-port`); the engine is meant to be
 usable by other MIDP 2.0 games later.
 
@@ -70,8 +71,8 @@ and accepts `--run-ms N` (exit after N milliseconds: headless smoke test).
 |---|---|
 | `port\src\` | the runtime (C11 + SDL2), one module per task |
 | `port\tools\` | the bytecode-to-C translator |
-| `port\tests\` | own Java test classes and the script that compares their translation with `java` |
-| `docs\` | technical documents of the engine ([ENGINE.md](docs/ENGINE.md): architecture and native ABI) |
+| `port\tests\` | own Java test classes and the scripts that compare their translation with `java` or run the native and device tests |
+| `docs\` | technical documents of the engine ([ENGINE.md](docs/ENGINE.md): architecture and native ABI; [AUDIO.md](docs/AUDIO.md)) |
 
 ## Using the engine from a game repository
 
@@ -83,8 +84,9 @@ the game, and compiled together with the engine; it is never stored in a reposit
 
 | Component | License | Use |
 |---|---|---|
-| SDL2 | zlib | window, input, audio output, 2D drawing (in use; not stored here, CMake finds it through `SDL2_DIR`) |
-| TinySoundFont | MIT | MIDI synthesis with a SoundFont |
+| SDL2 | zlib | window, input, audio output, 2D drawing (not stored here, CMake finds it through `SDL2_DIR`) |
+| TinySoundFont | MIT | MIDI synthesis with a SoundFont (fetched, not committed) |
+| GeneralUser GS | GeneralUser GS License | the SoundFont, downloaded by the build ([docs/AUDIO.md](docs/AUDIO.md)) |
 | w64devkit (GCC, CMake, Ninja) | Unlicense (tools); GCC runtime exceptions | portable compiler downloaded on request |
 
 ## License
