@@ -57,6 +57,10 @@ A game repository (such as `tower-bloxx-j2me-port`) contains the engine as a git
 small `build.bat` that sets `GAME_NAME` (name of the executable), `GAME_JAR` (the user's own JAR) and
 `GAME_MIDLET` (class of the MIDlet) and calls `engine\build.bat`. The engine translates the JAR to C into
 `build\gen\` and compiles it into `build\<GAME_NAME>.exe`, with `SDL2.dll` and the JAR next to it.
+On Windows the executable gets resources made at build time by `port\tools\j2icon` from the JAR: the icon that the
+manifest names, enlarged with Scale3x/Scale2x into a `.ico` of 16 to 256 pixels; version information (name, vendor and
+version of the game from the manifest, `GAME_VERSION` and `GAME_COPYRIGHT` of the port, and a statement that the port
+is unofficial); a manifest (`asInvoker`). They are written in `build\game\res\` and never committed.
 `tools\make_dist.bat` collects what is needed to play in `dist\`. `build\` and `dist\` contain files derived
 from the game and are never committed or published.
 
@@ -70,7 +74,7 @@ and accepts `--run-ms N` (exit after N milliseconds: headless smoke test).
 | Folder | Content |
 |---|---|
 | `port\src\` | the runtime (C11 + SDL2), one module per task |
-| `port\tools\` | the bytecode-to-C translator |
+| `port\tools\` | the bytecode-to-C translator, the resource maker `j2icon`, the M3G viewer |
 | `port\tests\` | own Java test classes and the scripts that compare their translation with `java` or run the native and device tests |
 | `docs\` | technical documents of the engine ([ENGINE.md](docs/ENGINE.md): architecture and native ABI; [AUDIO.md](docs/AUDIO.md)) |
 

@@ -1,8 +1,11 @@
-# j2me_add_game(<target> <dir>): an executable from the C that j2c wrote in <dir> (j2c_game.h, j2c_entry.c and
-# one file per class), linked with the runtime: with MIDP on SDL2 (j2me_midp) when SDL2 was found, otherwise with
-# the core runtime only (translator tests). The generated C is translated from the user's own JAR and is never
-# committed. When the runtime uses SDL2 the DLL is copied next to the executable.
+# j2me_add_game(<target> <dir> [JAR <jar>] [VERSION <a.b.c>] [COPYRIGHT <text>]): an executable from the C that
+# j2c wrote in <dir> (j2c_game.h, j2c_entry.c and one file per class), linked with the runtime: with MIDP on SDL2
+# (j2me_midp) when SDL2 was found, otherwise with the core runtime only (translator tests). The generated C is
+# translated from the user's own JAR and is never committed. When the runtime uses SDL2 the DLL is copied next to
+# the executable. On Windows, with JAR, j2icon writes the resources of the executable in <binary dir>/res (icon
+# enlarged from the icon of the JAR, version information, manifest): they are derived from the game, never committed.
 function(j2me_add_game target dir)
+    cmake_parse_arguments(GAME "" "JAR;VERSION;COPYRIGHT" "" ${ARGN})
     file(GLOB game_sources CONFIGURE_DEPENDS "${dir}/*.c")
     add_executable(${target} ${game_sources})
     target_include_directories(${target} PRIVATE "${dir}")
@@ -17,5 +20,29 @@ function(j2me_add_game target dir)
     if(TARGET SDL2::SDL2)
         add_custom_command(TARGET ${target} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:SDL2::SDL2>" "$<TARGET_FILE_DIR:${target}>")
+    endif()
+    if(WIN32 AND GAME_JAR)
+        j2me_game_resources(${target} "${GAME_JAR}" "${GAME_VERSION}" "${GAME_COPYRIGHT}")
+    endif()
+endfunction()
+
+# Resources of a game executable written by j2icon (needs the RC language: enable_language(RC) in the project).
+function(j2me_game_resources target jar version copyright)
+    if(NOT version)
+        set(version 0.0.0)
+    endif()
+    set(args "${jar}" --out "${CMAKE_CURRENT_BINARY_DIR}/res" --name ${target} --version "${version}")
+    if(copyright)
+        list(APPEND args --copyright "${copyright}")
+    endif()
+    set(rc "${CMAKE_CURRENT_BINARY_DIR}/res/${target}.rc")
+    add_custom_command(OUTPUT "${rc}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/res"
+        COMMAND j2icon ${args}
+        DEPENDS j2icon "${jar}"
+        COMMENT "Resources of ${target} from the JAR (icon, version, manifest)" VERBATIM)
+    target_sources(${target} PRIVATE "${rc}")
+    if(MSVC)
+        target_link_options(${target} PRIVATE /MANIFEST:NO) # the manifest comes from the resource script
     endif()
 endfunction()

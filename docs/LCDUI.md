@@ -20,9 +20,16 @@ life cycle, the remaining stubs and the M3G module.
 | `lcd_font.c`, `lcd_glyphs.c` | `Font` and the built-in bitmap font |
 | `lcd_keys.c` | key codes, PC mapping, `getGameAction`/`getKeyCode` |
 | `lcd_mouse.c` | the mouse turned into phone keys |
+| `lcd_icon.c` | window icon: the icon of the JAR enlarged to 64 px, unless the executable has its own (below) |
 | `lcd_script.c` | timed test scripts (keys, screenshots, quit) |
 
 PNG decoding and Scale2x come from the M3G module (`m3g_png.c`, `m3g_scale2x.c`), so the engine has one decoder.
+
+**Window title and icon.** The title is `MIDlet-Name` of the manifest (`src/jar/manifest.c`, which joins continuation
+lines). The icon is the one the manifest names (`MIDlet-Icon`, else the icon field of `MIDlet-1`). On Windows a game
+executable carries that icon as a resource in several sizes (`port/tools/j2icon`) and SDL gives it to the window class
+(`GetClassLongPtr(GCLP_HICON)` is not null: checked on Tower Bloxx); then `lcd_icon.c` keeps it. Otherwise it calls
+`SDL_SetWindowIcon` with the icon enlarged to 64 x 64 with Scale2x (`src/icon/icon_image.c`).
 
 ## 2. Options
 

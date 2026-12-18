@@ -87,6 +87,8 @@ jint lcd_key_code(jint action);          /* Canvas.getKeyCode */
 extern LcdSurface lcd_screen;                    /* what the current Canvas paints into */
 int lcd_window_open(void);
 void lcd_window_close(void);
+struct SDL_Window;
+void lcd_window_icon(struct SDL_Window *w);        /* icon of the JAR, unless the executable has one (lcd_icon.c) */
 void lcd_window_present(void);                   /* copies lcd_screen to the window */
 void lcd_window_toggle_fullscreen(void);
 /* Events: returns 1 and fills *ev while events are pending (keys already translated), 0 when none is left. */

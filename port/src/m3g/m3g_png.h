@@ -14,6 +14,8 @@
 uint8_t *m3g_png_decode(const uint8_t *data, size_t len, int *w, int *h);
 /* Reads a file and decodes it; NULL if the file is missing or unsupported. */
 uint8_t *m3g_png_load_file(const char *path, int *w, int *h);
+/* Encodes an RGBA image in memory (malloc'd, *len bytes); NULL if memory runs out. */
+uint8_t *m3g_png_encode(const uint8_t *rgba, int w, int h, size_t *len);
 /* Writes an RGBA image; returns 0 on success. */
 int m3g_png_write(const char *path, const uint8_t *rgba, int w, int h);
 

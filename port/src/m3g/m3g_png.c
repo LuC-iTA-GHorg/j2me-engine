@@ -196,47 +196,57 @@ static uint32_t crc32_update(uint32_t crc, const uint8_t *p, size_t n)
     return ~crc;
 }
 
-static void put32(FILE *f, uint32_t v)
+static uint8_t *put32(uint8_t *o, uint32_t v)
 {
-    uint8_t b[4] = {(uint8_t)(v >> 24), (uint8_t)(v >> 16), (uint8_t)(v >> 8), (uint8_t)v};
-    fwrite(b, 1, 4, f);
+    o[0] = (uint8_t)(v >> 24); o[1] = (uint8_t)(v >> 16); o[2] = (uint8_t)(v >> 8); o[3] = (uint8_t)v;
+    return o + 4;
 }
 
-static void write_chunk(FILE *f, const char *type, const uint8_t *body, size_t n)
+static uint8_t *put_chunk(uint8_t *o, const char *type, const uint8_t *body, size_t n)
 {
     uint32_t crc = crc32_update(0, (const uint8_t *)type, 4);
-    put32(f, (uint32_t)n);
-    fwrite(type, 1, 4, f);
-    if (n) fwrite(body, 1, n, f);
-    put32(f, n ? crc32_update(crc, body, n) : crc);
+    o = put32(o, (uint32_t)n);
+    memcpy(o, type, 4);
+    if (n) memcpy(o + 4, body, n);
+    return put32(o + 4 + n, n ? crc32_update(crc, body, n) : crc);
 }
 
-
-int m3g_png_write(const char *path, const uint8_t *rgba, int w, int h)
+uint8_t *m3g_png_encode(const uint8_t *rgba, int w, int h, size_t *len)
 {
     static const uint8_t sig[8] = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
     uint8_t ihdr[13] = {0};
     size_t stride = (size_t)w * 4, zlen = 0;
-    uint8_t *raw = (uint8_t *)malloc((stride + 1) * (size_t)h), *z;
-    FILE *f;
+    uint8_t *raw = (uint8_t *)malloc((stride + 1) * (size_t)h), *z, *png, *o;
     int y;
-    if (!raw) return -1;
+    if (!raw) return NULL;
     for (y = 0; y < h; y++) {
         raw[(size_t)y * (stride + 1)] = 0;
         memcpy(raw + (size_t)y * (stride + 1) + 1, rgba + (size_t)y * stride, stride);
     }
     z = m3g_zlib_store(raw, (stride + 1) * (size_t)h, &zlen);
     free(raw);
-    f = fopen(path, "wb");
-    if (!z || !f) { free(z); if (f) fclose(f); return -1; }
-    ihdr[0] = (uint8_t)(w >> 24); ihdr[1] = (uint8_t)(w >> 16); ihdr[2] = (uint8_t)(w >> 8); ihdr[3] = (uint8_t)w;
-    ihdr[4] = (uint8_t)(h >> 24); ihdr[5] = (uint8_t)(h >> 16); ihdr[6] = (uint8_t)(h >> 8); ihdr[7] = (uint8_t)h;
+    png = z ? (uint8_t *)malloc(8 + 25 + 12 + zlen + 12) : NULL;
+    if (!png) { free(z); return NULL; }
+    put32(ihdr, (uint32_t)w);
+    put32(ihdr + 4, (uint32_t)h);
     ihdr[8] = 8;
     ihdr[9] = 6;
-    fwrite(sig, 1, 8, f);
-    write_chunk(f, "IHDR", ihdr, 13);
-    write_chunk(f, "IDAT", z, zlen);
-    write_chunk(f, "IEND", NULL, 0);
+    memcpy(png, sig, 8);
+    o = put_chunk(png + 8, "IHDR", ihdr, 13);
+    o = put_chunk(o, "IDAT", z, zlen);
+    o = put_chunk(o, "IEND", NULL, 0);
     free(z);
-    return fclose(f) == 0 ? 0 : -1;
+    *len = (size_t)(o - png);
+    return png;
+}
+
+int m3g_png_write(const char *path, const uint8_t *rgba, int w, int h)
+{
+    size_t len = 0;
+    uint8_t *png = m3g_png_encode(rgba, w, h, &len);
+    FILE *f = png ? fopen(path, "wb") : NULL;
+    int ok = f && fwrite(png, 1, len, f) == len;
+    free(png);
+    if (!f) return -1;
+    return fclose(f) == 0 && ok ? 0 : -1;
 }

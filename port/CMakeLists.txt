@@ -31,6 +31,23 @@ add_executable(j2c
 target_link_libraries(j2c PRIVATE j2me_inflate)
 j2me_warnings(j2c)
 
+# Windows resources of a game from its JAR: icon (pixel-art enlargement), version information, manifest.
+# No SDL2 needed: it reuses the PNG codec and Scale2x of the M3G module as plain sources.
+add_executable(j2icon
+    tools/j2icon/j2icon.c
+    tools/j2icon/ico_write.c
+    tools/j2icon/rc_write.c
+    src/icon/icon_image.c
+    src/jar/zip.c
+    src/jar/manifest.c
+    src/m3g/m3g_png.c
+    src/m3g/m3g_inflate.c
+    src/m3g/m3g_scale2x.c
+)
+target_include_directories(j2icon PRIVATE src/jar src/icon src/m3g)
+target_link_libraries(j2icon PRIVATE j2me_inflate)
+j2me_warnings(j2icon)
+
 # The Java runtime: core (rt), java.lang / java.util / java.io (java), resources of the JAR (jar). It has no
 # platform dependency, so the translator tests link it alone.
 add_library(j2me_rt STATIC
@@ -53,6 +70,7 @@ add_library(j2me_rt STATIC
     src/java/jio_data_in.c
     src/java/jio_output.c
     src/jar/zip.c
+    src/jar/manifest.c
 )
 target_include_directories(j2me_rt PUBLIC src/rt src/java src/midp)
 target_link_libraries(j2me_rt PUBLIC j2me_inflate)
@@ -77,6 +95,8 @@ if(SDL2_FOUND)
         src/lcdui/lcd_glyphs.c
         src/lcdui/lcd_graphics.c
         src/lcdui/lcd_hd.c
+        src/lcdui/lcd_icon.c
+        src/icon/icon_image.c
         src/lcdui/lcd_image.c
         src/lcdui/lcd_keys.c
         src/lcdui/lcd_mouse.c
@@ -85,7 +105,7 @@ if(SDL2_FOUND)
         src/lcdui/lcd_script.c
         src/lcdui/lcd_window.c
     )
-    target_include_directories(j2me_midp PUBLIC src/lcdui src/m3gbind)
+    target_include_directories(j2me_midp PUBLIC src/lcdui src/m3gbind src/icon)
     target_link_libraries(j2me_midp PUBLIC j2me_rt m3g SDL2::SDL2)
     j2me_warnings(j2me_midp)
 endif()

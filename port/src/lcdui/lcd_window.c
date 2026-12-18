@@ -7,6 +7,7 @@
  */
 #include "lcdui.h"
 #include "jio.h"
+#include "manifest.h"
 
 #include <SDL.h>
 #include <stdio.h>
@@ -23,19 +24,8 @@ static void read_title(char *out, size_t cap)
 {
 	size_t size = 0;
 	char *m = (char *)rt_resource_bytes("META-INF/MANIFEST.MF", &size);
-	snprintf(out, cap, "J2ME");
-	if (!m)
-		return;
-	for (size_t i = 0; i + 12 < size; i++)
-		if ((i == 0 || m[i - 1] == '\n') && strncmp(m + i, "MIDlet-Name:", 12) == 0) {
-			size_t a = i + 12, b;
-			while (a < size && m[a] == ' ')
-				a++;
-			for (b = a; b < size && m[b] != '\r' && m[b] != '\n'; b++)
-				;
-			snprintf(out, cap, "%.*s", (int)(b - a < 120 ? b - a : 120), m + a);
-			break;
-		}
+	if (!m || manifest_value(m, size, "MIDlet-Name", out, cap) <= 0)
+		snprintf(out, cap, "J2ME");
 	free(m);
 }
 
@@ -60,6 +50,7 @@ int lcd_window_open(void)
 		return -1;
 	}
 	SDL_SetWindowMinimumSize(win, lcd_cfg.width, lcd_cfg.height);
+	lcd_window_icon(win);
 	if (lcd_cfg.fullscreen)
 		lcd_window_toggle_fullscreen();
 	return 0;

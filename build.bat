@@ -10,9 +10,12 @@ rem   GAME_ROOT     folder of the game project; the output goes to GAME_ROOT\bui
 rem   GAME_NAME     name of the executable, e.g. towerbloxx: it enables the game build
 rem   GAME_JAR      the user's own JAR of the game (never copied into a repository)
 rem   GAME_MIDLET   class of the MIDlet in the JAR
+rem   GAME_VERSION  version of the port, a.b.c, and GAME_COPYRIGHT its copyright line (version information of the
+rem                 executable; the name, vendor, version and icon of the game come from the manifest of GAME_JAR)
 rem   J2ME_TOOLS    folder with w64devkit and SDL2 (default: tools\ of the engine)
 rem A game build translates GAME_JAR into build\gen with j2c, compiles it with the engine into
-rem build\GAME_NAME.exe and copies SDL2.dll, the JAR and the SoundFont (if in J2ME_TOOLS\soundfont) next to it. The generated C is never committed.
+rem build\GAME_NAME.exe (on Windows with the icon of the JAR enlarged and version information, see port\tools\j2icon)
+rem and copies SDL2.dll, the JAR and the SoundFont (if in J2ME_TOOLS\soundfont) next to it. The generated C is never committed.
 setlocal EnableDelayedExpansion
 set "ENGINE=%~dp0"
 set "ENGINE=%ENGINE:~0,-1%"
@@ -115,7 +118,8 @@ mkdir "%OUT%\gen"
 "%J2C%" "%GAME_JAR%" --out "%OUT%\gen" --midlet %GAME_MIDLET% >"%OUT%\j2c.log" 2>&1 || ( type "%OUT%\j2c.log" & exit /b 1 )
 type "%OUT%\j2c.log"
 echo [3/3] compiling the game with the engine
-set EXTRA_ARGS="-DENGINE_PORT=%PORT:\=/%" "-DGAME_NAME=%GAME_NAME%" "-DGAME_GEN=%OUT:\=/%/gen" "-DGAME_OUT=%OUT:\=/%"
+set EXTRA_ARGS="-DENGINE_PORT=%PORT:\=/%" "-DGAME_NAME=%GAME_NAME%" "-DGAME_GEN=%OUT:\=/%/gen" "-DGAME_OUT=%OUT:\=/%" "-DGAME_JAR=%GAME_JAR:\=/%"
+set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_VERSION=%GAME_VERSION%" "-DGAME_COPYRIGHT=%GAME_COPYRIGHT%"
 call :cmake_build "%PORT%\cmake\game" "%OUT%\game" game || exit /b 1
 if not exist "%OUT%\%GAME_NAME%.exe" ( echo %GAME_NAME%.exe was not produced & exit /b 1 )
 for %%J in ("%GAME_JAR%") do if /i not "%%~dpJ"=="%OUT%\" copy /y "%GAME_JAR%" "%OUT%\" >nul
