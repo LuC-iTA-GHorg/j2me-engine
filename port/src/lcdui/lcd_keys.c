@@ -6,7 +6,8 @@
  * select key (-5, game action FIRE), because games accept FIRE wherever they accept '5' and a '5' would type a
  * letter in text entry screens; digits of the top row and of the keypad -> '0'..'9'; keypad '*' and '/' -> '*'
  * and '#'; F1 -> left soft key (-6), F2 and Esc -> right soft key (-7), where phones put Back and Exit;
- * Backspace and Delete -> the clear key (-8).
+ * Backspace and Delete -> the clear key (-8); letters A-Z -> the digit of the ITU E.161 keypad (ABC=2, DEF=3, GHI=4,
+ * JKL=5, MNO=6, PQRS=7, TUV=8, WXYZ=9), so a code typed as a word on a phone works on the PC (--letter-keys 0: off).
  * Source: MIDP 2.0 Canvas (KEY_NUM0..9, KEY_STAR, KEY_POUND, game actions); Nokia UI API (FullCanvas key codes
  * -1..-8). getGameAction returns 0 for keys with no action, as Nokia phones do, instead of throwing.
  * Reliability: certain.
@@ -34,10 +35,21 @@ static const struct { const char *name; int key; } names[] = {
 	{"clear", LCD_KEY_CLEAR}, {"star", LCD_KEY_STAR}, {"pound", LCD_KEY_POUND},
 };
 
+/* ITU E.161: the digit printed on the phone key that carries each letter, a to z. */
+int lcd_letter_key(int ch)
+{
+	static const char digit[] = "22233344455566677778889999";
+	if (ch >= 'A' && ch <= 'Z')
+		ch += 'a' - 'A';
+	return lcd_cfg.letter_keys && ch >= 'a' && ch <= 'z' ? digit[ch - 'a'] : 0;
+}
+
 int lcd_key_from_sdl(int sdl)
 {
 	if (sdl >= SDLK_0 && sdl <= SDLK_9)
 		return '0' + (sdl - SDLK_0);
+	if (sdl >= SDLK_a && sdl <= SDLK_z)
+		return lcd_letter_key(sdl);
 	for (size_t i = 0; i < sizeof pc_keys / sizeof pc_keys[0]; i++)
 		if (pc_keys[i].sdl == sdl)
 			return pc_keys[i].key;
@@ -48,6 +60,8 @@ int lcd_key_from_name(const char *name)
 {
 	if (name[0] >= '0' && name[0] <= '9' && name[1] == 0)
 		return name[0];
+	if (name[0] && name[1] == 0 && lcd_letter_key(name[0]))
+		return lcd_letter_key(name[0]);
 	for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
 		if (strcmp(names[i].name, name) == 0)
 			return names[i].key;

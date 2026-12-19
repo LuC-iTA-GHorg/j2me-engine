@@ -48,6 +48,7 @@ settings.
 | `--hd <folder>` | folder of HD replacement images (section 6) | none |
 | `--scale2x 0\|1` | images without an HD file are enlarged with Scale2x (1) or by pixel copies (0) | `1` |
 | `--mouse 0|1` | the mouse acts as phone keys (section 4) | `1` |
+| `--letter-keys 0|1` | the PC letters A–Z are the digit keys of the phone keypad (section 4) | `1` |
 | `--script <file>` | test script (section 9) | none |
 
 **Screen size.** A MIDP 1.0 game that draws on a Nokia `FullCanvas` has no fixed size in its bytecode or manifest: it
@@ -88,6 +89,7 @@ other key, as Nokia phones do. `getKeyCode` returns the arrow or select code of 
 | arrows | −1..−4 | the joystick; games read them through `getGameAction` |
 | Enter, keypad Enter, Space | −5 (select, action FIRE) | games accept FIRE wherever they accept `5`; a `5` would type a letter on name entry screens |
 | `0`–`9`, keypad `0`–`9` | `'0'`..`'9'` | the phone keypad, unchanged |
+| `A`–`Z` | `'2'`..`'9'`, ITU E.161 (ABC=2 DEF=3 GHI=4 JKL=5 MNO=6 PQRS=7 TUV=8 WXYZ=9) | codes typed as words work (`MANHATTAN`); `--letter-keys 0`: off |
 | keypad `*`, `*` | `*` | |
 | keypad `/`, `#` | `#` | next to keypad `*`, as on a phone |
 | F1 | −6 (left soft key) | the first function key for the left button |

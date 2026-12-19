@@ -22,6 +22,7 @@ typedef struct LcdConfig {
 	int fps;              /* maximum frames presented per second */
 	int scale2x;          /* images without an HD file: 1 Scale2x, 0 pixel copies */
 	int mouse;            /* 1: the mouse acts as phone keys (lcd_mouse.c), 0: ignored */
+	int letter_keys;      /* 1: PC letters A-Z give the digit keys of the ITU E.161 keypad (lcd_keys.c), 0: ignored */
 	const char *hd_dir;   /* folder of HD replacement images, or NULL */
 	const char *script;   /* test script (lcd_script.c), or NULL */
 } LcdConfig;
@@ -79,6 +80,7 @@ enum {
 };
 int lcd_key_from_sdl(int sdl_keycode);   /* phone key code, or 0 if the PC key is not mapped */
 int lcd_key_from_name(const char *name); /* names of the test script ("fire", "soft1", "5"...), 0 if unknown */
+int lcd_letter_key(int ch);               /* digit key of a letter a-z or A-Z on the E.161 keypad, 0 if none or --letter-keys 0 */
 jint lcd_game_action(jint key);          /* Canvas.getGameAction */
 jint lcd_key_code(jint action);          /* Canvas.getKeyCode */
 
