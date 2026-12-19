@@ -40,12 +40,20 @@ static const RtMethod displayable_methods[] = {
 	M("isShown", "()Z", javax_microedition_lcdui_Displayable_isShown__),
 	M("getTitle", "()Ljava/lang/String;", javax_microedition_lcdui_Displayable_getTitle__),
 	M("setTitle", "(Ljava/lang/String;)V", javax_microedition_lcdui_Displayable_setTitle__Ljava_lang_String_2),
+	M("addCommand", "(Ljavax/microedition/lcdui/Command;)V", javax_microedition_lcdui_Displayable_addCommand__Ljavax_microedition_lcdui_Command_2),
+	M("removeCommand", "(Ljavax/microedition/lcdui/Command;)V",
+		javax_microedition_lcdui_Displayable_removeCommand__Ljavax_microedition_lcdui_Command_2),
+	M("setCommandListener", "(Ljavax/microedition/lcdui/CommandListener;)V",
+		javax_microedition_lcdui_Displayable_setCommandListener__Ljavax_microedition_lcdui_CommandListener_2),
 };
-static const uint16_t displayable_refs[] = {offsetof(struct javax_microedition_lcdui_Displayable, title)};
+static const uint16_t displayable_refs[] = {
+	offsetof(struct javax_microedition_lcdui_Displayable, title), offsetof(struct javax_microedition_lcdui_Displayable, commands),
+	offsetof(struct javax_microedition_lcdui_Displayable, listener),
+};
 
 RtClass javax_microedition_lcdui_Displayable__class = {
 	.name = "javax/microedition/lcdui/Displayable", .super = &java_lang_Object__class, .flags = RT_ACC_PUBLIC | RT_ACC_ABSTRACT,
-	.size = sizeof(struct javax_microedition_lcdui_Displayable), .refs = displayable_refs, .nrefs = 1, .methods = displayable_methods,
+	.size = sizeof(struct javax_microedition_lcdui_Displayable), .refs = displayable_refs, .nrefs = 3, .methods = displayable_methods,
 	.nmethods = sizeof(displayable_methods) / sizeof(displayable_methods[0]), .init_state = RT_INIT_DONE,
 };
 
@@ -156,6 +164,22 @@ void javax_microedition_lcdui_Display_setCurrent__Ljavax_microedition_lcdui_Disp
 }
 
 jref javax_microedition_lcdui_Display_getCurrent__(jref self) { (void)self; return lcd_current(); }
+
+void javax_microedition_lcdui_Display_callSerially__Ljava_lang_Runnable_2(jref self, jref r)
+{
+	(void)self;
+	if (r)
+		lcd_call_serially(r);
+}
+
+/* No vibrator on a PC: false, as MIDP requires when the device cannot vibrate. */
+jint javax_microedition_lcdui_Display_vibrate__I(jref self, jint ms)
+{
+	(void)self;
+	if (ms < 0)
+		rt_throw_new(&java_lang_IllegalArgumentException__class, "vibrate duration");
+	return 0;
+}
 static jint display_is_color(jref self) { (void)self; return 1; }
 static jint display_num_colors(jref self) { (void)self; return 1 << 24; }
 static jint display_num_alpha(jref self) { (void)self; return 256; }
@@ -163,6 +187,8 @@ static jint display_num_alpha(jref self) { (void)self; return 256; }
 static const RtMethod display_methods[] = {
 	M("setCurrent", "(Ljavax/microedition/lcdui/Displayable;)V", javax_microedition_lcdui_Display_setCurrent__Ljavax_microedition_lcdui_Displayable_2),
 	M("getCurrent", "()Ljavax/microedition/lcdui/Displayable;", javax_microedition_lcdui_Display_getCurrent__),
+	M("callSerially", "(Ljava/lang/Runnable;)V", javax_microedition_lcdui_Display_callSerially__Ljava_lang_Runnable_2),
+	M("vibrate", "(I)Z", javax_microedition_lcdui_Display_vibrate__I),
 	M("isColor", "()Z", display_is_color), M("numColors", "()I", display_num_colors), M("numAlphaLevels", "()I", display_num_alpha),
 };
 

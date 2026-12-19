@@ -4,11 +4,14 @@
  * There is no event thread: the game thread runs everything. At every Thread.sleep/yield the sleep hook
  * (1) delivers the pending SDL events to the current Canvas (keyPressed/keyReleased/keyRepeated, hide/show),
  * (2) runs the test script, (3) paints the current Canvas if a repaint is pending, as an event thread would,
- * (4) presents a painted frame at most --fps times per second, sleeping until its time slot, then
- * (5) sleeps through the previous hook (the plain sleep, or the --run-ms deadline). serviceRepaints paints at
+ * (4) runs the Runnables queued by Display.callSerially, as the event thread does after the repaint cycle,
+ * (5) presents a painted frame at most --fps times per second, sleeping until its time slot, then
+ * (6) sleeps through the previous hook (the plain sleep, or the --run-ms deadline). serviceRepaints paints at
  * once, in the caller, as MIDP requires. paint() always gets the same Graphics on the persistent screen surface,
  * reset to the state MIDP defines for a new paint (origin, full clip, black, default font, solid stroke), so
- * what the game does not redraw stays on screen.
+ * what the game does not redraw stays on screen. While a serial Runnable runs, the event thread is busy: a sleep
+ * inside it only presents frames (no events, repaints or other serial calls), and the launcher keeps cycling while
+ * serial calls are pending (midlet.c).
  * Closing the window calls destroyApp(true) once; a second close, notifyDestroyed or 3 s without the game
  * thread ending exits. Reliability: certain (own design; MIDP 2.0 Canvas and MIDlet life cycle).
  */
@@ -17,10 +20,13 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 LcdSurface lcd_screen;
 
-static jref current, screen_g, midlet;
+static jref current, screen_g, midlet, serial; /* serial: Object[] of Runnables queued by callSerially */
+static jint nserial;
+static int in_serial;    /* a callSerially Runnable is running: the event thread is busy */
 static RtSleepHook next_hook;
 static jlong start_ms, last_present, quit_ms;
 static int painted, quitting;
@@ -84,8 +90,18 @@ jref lcd_current(void) { return current; }
 void lcd_key_event(int type, int key)
 {
 	static const char *const names[] = {NULL, "keyPressed", "keyReleased", "keyRepeated"};
-	if (is_canvas(current) && type >= LCD_EV_PRESS && type <= LCD_EV_REPEAT)
-		call(current, names[type], "(I)V", key);
+	if (!is_canvas(current) || type < LCD_EV_PRESS || type > LCD_EV_REPEAT)
+		return;
+	if (rt_is_assignable(current->cls, &javax_microedition_lcdui_game_GameCanvas__class) &&
+	    ((struct javax_microedition_lcdui_game_GameCanvas *)current)->suppress_keys && lcd_game_action(key) != 0)
+		return; /* MIDP 2.0 GameCanvas(true): game keys reach only getKeyStates */
+	call(current, names[type], "(I)V", key);
+}
+
+void lcd_flushed(jref canvas)
+{
+	if (canvas == current)
+		painted = 1;
 }
 
 int lcd_save_screenshot(const char *path)
@@ -140,14 +156,50 @@ static void pump_events(void)
 	}
 }
 
+void lcd_call_serially(jref r)
+{
+	RT_NATIVE_FRAME(F, f, 1, "Display.callSerially");
+	f[0] = r;
+	if (!serial || nserial == RT_ALEN(serial)) {
+		jref bigger = rt_new_array(rt_array_of(&java_lang_Object__class), serial ? nserial * 2 : 8);
+		if (serial)
+			memcpy(RT_ADATA(bigger, jref), RT_ADATA(serial, jref), (size_t)nserial * sizeof(jref));
+		serial = bigger;
+	}
+	RT_ADATA(serial, jref)[nserial++] = f[0];
+	rt_leave(&F);
+}
+
+int midp_platform_serial_pending(void) { return nserial > 0; }
+
+/* Runs the Runnables queued so far, in order; those they queue run at the next cycle. */
+static void run_serial(void)
+{
+	RT_NATIVE_FRAME(F, f, 1, "callSerially run");
+	jint n = nserial;
+	in_serial = 1;
+	for (jint i = 0; i < n; i++) {
+		f[0] = RT_ADATA(serial, jref)[0];
+		memmove(RT_ADATA(serial, jref), RT_ADATA(serial, jref) + 1, (size_t)(nserial - 1) * sizeof(jref));
+		RT_ADATA(serial, jref)[--nserial] = NULL;
+		call(f[0], "run", "()V", 0);
+	}
+	in_serial = 0;
+	rt_leave(&F);
+}
+
 static void sleep_hook(jlong ms)
 {
 	jlong now = rt_time_millis();
 	if (midlet && ((struct javax_microedition_midlet_MIDlet *)midlet)->destroyed && (!quitting || now - quit_ms > 3000))
 		finish();
-	pump_events();
-	lcd_script_step(now - start_ms);
-	lcd_service_repaints();
+	if (!in_serial) {
+		pump_events();
+		lcd_script_step(now - start_ms);
+		lcd_service_repaints();
+		if (nserial > 0)
+			run_serial();
+	}
 	if (painted) {
 		jlong slot = last_present + 1000 / lcd_cfg.fps, wait = slot - rt_time_millis();
 		if (wait > ms)
@@ -172,6 +224,7 @@ int midp_platform_init(void)
 	rt_root_add(&current);
 	rt_root_add(&screen_g);
 	rt_root_add(&midlet);
+	rt_root_add(&serial);
 	screen_g = lcd_graphics_new(&lcd_screen, NULL);
 	next_hook = rt_set_sleep_hook(sleep_hook);
 	start_ms = rt_time_millis();

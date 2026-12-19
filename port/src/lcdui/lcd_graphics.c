@@ -132,7 +132,7 @@ void javax_microedition_lcdui_Graphics_drawRect__IIII(jref g, jint x, jint y, ji
 }
 
 /* Moves (x, y) from the anchor point to the top left corner of a w x h box; -1 if the anchor is not valid. */
-static int anchor_box(jint anchor, int w, int h, jint *x, jint *y)
+int lcd_anchor_box(jint anchor, int w, int h, jint *x, jint *y)
 {
 	int hz = anchor & (LEFT | RIGHT | HCENTER), vt = anchor & (TOP | BOTTOM | VCENTER);
 	if (anchor == 0)
@@ -155,7 +155,7 @@ void javax_microedition_lcdui_Graphics_drawImage__Ljavax_microedition_lcdui_Imag
 	if (rt_nchk(img))
 		return;
 	int w = LCD_IMG(img)->width, h = LCD_IMG(img)->height;
-	if (anchor_box(anchor, w, h, &x, &y) != 0) {
+	if (lcd_anchor_box(anchor, w, h, &x, &y) != 0) {
 		rt_throw_new(&java_lang_IllegalArgumentException__class, "anchor");
 		return;
 	}
@@ -200,6 +200,8 @@ static const RtMethod graphics_methods[] = {
 	M("drawImage", "(Ljavax/microedition/lcdui/Image;III)V", javax_microedition_lcdui_Graphics_drawImage__Ljavax_microedition_lcdui_Image_2III),
 	M("drawString", "(Ljava/lang/String;III)V", javax_microedition_lcdui_Graphics_drawString__Ljava_lang_String_2III),
 	M("drawChar", "(CIII)V", javax_microedition_lcdui_Graphics_drawChar__CIII),
+	M("drawRegion", "(Ljavax/microedition/lcdui/Image;IIIIIIII)V",
+		javax_microedition_lcdui_Graphics_drawRegion__Ljavax_microedition_lcdui_Image_2IIIIIIII),
 };
 static const uint16_t graphics_refs[] = {
 	offsetof(struct javax_microedition_lcdui_Graphics, font), offsetof(struct javax_microedition_lcdui_Graphics, owner)};

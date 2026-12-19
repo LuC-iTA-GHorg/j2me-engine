@@ -1,6 +1,6 @@
 /*
  * jl_buffer.c - java.lang.StringBuffer (the methods of CLDC 1.1), a growable char[] (capacity doubling).
- * Source: CLDC 1.1 API. Reliability: certain.
+ * Source: CLDC 1.1 API (getChars: StringIndexOutOfBoundsException for a bad source range). Reliability: certain.
  */
 #include "jl.h"
 
@@ -129,6 +129,26 @@ jint java_lang_StringBuffer_length__(jref self)
 	return SB(self)->count;
 }
 
+jint java_lang_StringBuffer_capacity__(jref self)
+{
+	return RT_ALEN(SB(self)->value);
+}
+
+void java_lang_StringBuffer_getChars__II_3CI(jref self, jint begin, jint end, jref dst, jint at)
+{
+	if (begin < 0 || begin > end || end > SB(self)->count) {
+		rt_throw_new(&java_lang_StringIndexOutOfBoundsException__class, "getChars range");
+		return;
+	}
+	if (rt_nchk(dst))
+		return;
+	if (at < 0 || at > RT_ALEN(dst) - (end - begin)) {
+		rt_throw_new(&java_lang_ArrayIndexOutOfBoundsException__class, "getChars destination");
+		return;
+	}
+	memmove(RT_ADATA(dst, jchar) + at, RT_ADATA(SB(self)->value, jchar) + begin, (size_t)(end - begin) * sizeof(jchar));
+}
+
 jint java_lang_StringBuffer_charAt__I(jref self, jint i)
 {
 	return check_index(self, i, SB(self)->count) ? 0 : RT_ADATA(SB(self)->value, jchar)[i];
@@ -201,6 +221,8 @@ static const RtMethod sb_methods[] = {
 	M("append", "(Z)Ljava/lang/StringBuffer;", java_lang_StringBuffer_append__Z),
 	M("append", "([C)Ljava/lang/StringBuffer;", java_lang_StringBuffer_append___3C),
 	M("length", "()I", java_lang_StringBuffer_length__),
+	M("capacity", "()I", java_lang_StringBuffer_capacity__),
+	M("getChars", "(II[CI)V", java_lang_StringBuffer_getChars__II_3CI),
 	M("charAt", "(I)C", java_lang_StringBuffer_charAt__I),
 	M("setCharAt", "(IC)V", java_lang_StringBuffer_setCharAt__IC),
 	M("deleteCharAt", "(I)Ljava/lang/StringBuffer;", java_lang_StringBuffer_deleteCharAt__I),

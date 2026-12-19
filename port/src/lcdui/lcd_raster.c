@@ -131,3 +131,38 @@ void lcd_cell(LcdSurface *s, const LcdClip *c, int x, int y, uint32_t argb, uint
 			if (mask >> (j * k + i) & 1)
 				s->px[(size_t)(y * k + j) * (size_t)pitch + (size_t)(x * k + i)] = argb;
 }
+
+/* Source position (in pixels of a region of rw x rh) of the pixel (u, v) of the region drawn with transform t. */
+static void untransform(int t, int u, int v, int rw, int rh, int *a, int *b)
+{
+	switch (t) {
+	case 1: *a = u; *b = rh - 1 - v; break;              /* TRANS_MIRROR_ROT180 */
+	case 2: *a = rw - 1 - u; *b = v; break;              /* TRANS_MIRROR */
+	case 3: *a = rw - 1 - u; *b = rh - 1 - v; break;     /* TRANS_ROT180 */
+	case 4: *a = v; *b = u; break;                       /* TRANS_MIRROR_ROT270 */
+	case 5: *a = v; *b = rh - 1 - u; break;              /* TRANS_ROT90 */
+	case 6: *a = rw - 1 - v; *b = u; break;              /* TRANS_ROT270 */
+	case 7: *a = rw - 1 - v; *b = rh - 1 - u; break;     /* TRANS_MIRROR_ROT90 */
+	default: *a = u; *b = v; break;                      /* TRANS_NONE */
+	}
+}
+
+void lcd_blit_transform(LcdSurface *dst, const LcdClip *c, const LcdSurface *src, int sx, int sy, int w, int h, int t,
+	int x, int y)
+{
+	int tw = (t & 4) ? h : w, th = (t & 4) ? w : h;
+	int x0 = x > c->x0 ? x : c->x0, y0 = y > c->y0 ? y : c->y0;
+	int x1 = x + tw < c->x1 ? x + tw : c->x1, y1 = y + th < c->y1 ? y + th : c->y1;
+	if (x0 >= x1 || y0 >= y1)
+		return;
+	int k = dst->scale, ks = src->scale, dp = dst->w * k, sp = src->w * ks;
+	for (int py = y0 * k; py < y1 * k; py++) {
+		uint32_t *d = dst->px + (size_t)py * (size_t)dp;
+		for (int px = x0 * k; px < x1 * k; px++) {
+			int a, b;
+			untransform(t, px - x * k, py - y * k, w * k, h * k, &a, &b);
+			uint32_t v = src->px[(size_t)((sy * k + b) * ks / k) * (size_t)sp + (size_t)((sx * k + a) * ks / k)];
+			d[px] = blend(d[px], v);
+		}
+	}
+}

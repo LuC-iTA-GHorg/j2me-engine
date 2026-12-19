@@ -14,7 +14,10 @@ life cycle, the remaining stubs and the M3G module.
 | `lcd_config.c` | command-line options (section 2) |
 | `lcd_window.c` | SDL window, streaming texture, integer scaling, F11, event translation |
 | `lcd_loop.c` | the platform loop on the sleep hook, `setCurrent`, repaints, closing, screenshots |
-| `lcd_display.c` | `Display`, `Displayable`, `Canvas`, `FullCanvas`, `Command` |
+| `lcd_display.c` | `Display` (with `callSerially`, `vibrate`), `Displayable`, `Canvas`, `FullCanvas`, `Command` |
+| `lcd_gamecanvas.c` | MIDP 2.0 `GameCanvas`: off-screen buffer, `getGraphics`, `flushGraphics`, default `paint` |
+| `lcd_form.c` | `Screen`, `Form`, `Item`, `StringItem`, `TextField`, `CommandListener`, commands of a `Displayable` (not drawn, section 10) |
+| `lcd_region.c` | `Graphics.drawRegion` (8 transforms) and `Image.getRGB` |
 | `lcd_graphics.c`, `lcd_raster.c` | `Graphics` and the pixel operations behind it |
 | `lcd_image.c`, `lcd_hd.c` | `Image` (PNG decoding, mutable images) and the HD replacements |
 | `lcd_font.c`, `lcd_glyphs.c` | `Font` and the built-in bitmap font |
@@ -66,7 +69,14 @@ or the `--run-ms` deadline) is kept and called in turn. At every `Thread.sleep`/
    `hideNotify`/`showNotify` when the window is minimized or restored;
 2. runs the steps of the test script that are due;
 3. paints the current `Canvas` if a repaint is pending, as an event thread would;
-4. if something was painted, waits for the next frame slot (`--fps`), runs the previous hook and presents the frame.
+4. runs the `Runnable`s queued by `Display.callSerially` before this cycle (those they queue run at the next one);
+5. if something was painted, waits for the next frame slot (`--fps`), runs the previous hook and presents the frame.
+
+A game whose loop is made of `callSerially` calls (it re-queues itself at the end of `run`) has no thread of its own:
+after `startApp` returns, `midlet.c` keeps calling the hook while serial calls are pending, as an event thread would.
+While a serial `Runnable` runs the event thread is busy, so a sleep inside it only presents frames: no events,
+repaints or other serial calls. `GameCanvas.flushGraphics` copies its buffer to the screen surface (only while the
+canvas is shown) and the hook presents it like a painted frame.
 
 `serviceRepaints` paints at once, in the caller, as MIDP requires. `Display.setCurrent` calls `hideNotify` on the old
 `Canvas` and `showNotify` on the new one synchronously and asks for a repaint. `paint` always receives the same
@@ -198,3 +208,11 @@ mouse path; they are ignored with `--mouse 0`. Key names: `up down left right fi
 and the run does not disturb the desktop; `--hidden 2` opens the real window minimized and not activated (a phone
 in the background: the game receives `hideNotify` and may pause). `--hd-scale 1` gives screenshots at the logical
 size, for comparison with an emulator.
+
+## 10. High-level screens
+
+`Form`, `TextField` and `StringItem` keep their contents and commands for the game to read, and `Connector.open`
+throws `ConnectionNotFoundException` (ENGINE.md, section 11), but nothing draws a `Form` yet: while one is current the
+screen keeps the last frame of the canvas and keys are not delivered. `GameCanvas.getKeyStates` is not provided.
+`Image.getRGB` returns, for each logical pixel, the top left pixel of its cell at `--hd-scale 2`: exact for fills,
+lines and copies of scale-1 images, the HD pixel at that corner for HD or Scale2x images.

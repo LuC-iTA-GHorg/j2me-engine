@@ -94,6 +94,7 @@ static const RtMethod image_methods[] = {
 	M("getHeight", "()I", javax_microedition_lcdui_Image_getHeight__),
 	M("isMutable", "()Z", javax_microedition_lcdui_Image_isMutable__),
 	M("getGraphics", "()Ljavax/microedition/lcdui/Graphics;", javax_microedition_lcdui_Image_getGraphics__),
+	M("getRGB", "([IIIIIII)V", javax_microedition_lcdui_Image_getRGB___3IIIIIII),
 };
 
 RtClass javax_microedition_lcdui_Image__class = {

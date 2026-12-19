@@ -85,6 +85,7 @@ if(SDL2_FOUND)
     add_subdirectory(src/m3g)
     add_library(j2me_midp STATIC
         src/midp/midlet.c
+        src/midp/midp_io.c
         src/m3gbind/m3gb_object.c
         src/m3gbind/m3gb_scene.c
         src/m3gbind/m3gb_transform.c
@@ -92,6 +93,8 @@ if(SDL2_FOUND)
         src/lcdui/lcd_config.c
         src/lcdui/lcd_display.c
         src/lcdui/lcd_font.c
+        src/lcdui/lcd_form.c
+        src/lcdui/lcd_gamecanvas.c
         src/lcdui/lcd_glyphs.c
         src/lcdui/lcd_graphics.c
         src/lcdui/lcd_hd.c
@@ -102,6 +105,7 @@ if(SDL2_FOUND)
         src/lcdui/lcd_mouse.c
         src/lcdui/lcd_loop.c
         src/lcdui/lcd_raster.c
+        src/lcdui/lcd_region.c
         src/lcdui/lcd_script.c
         src/lcdui/lcd_window.c
     )

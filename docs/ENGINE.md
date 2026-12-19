@@ -368,7 +368,9 @@ MMAPI ([AUDIO.md](AUDIO.md)), RMS and DeviceControl ([RMS.md](RMS.md)) are real,
 | reflection | only `getClass().getName()`, `Class.forName` is absent |
 | sound | MIDI only, no `Long` in event data, no tone or WAV players ([AUDIO.md](AUDIO.md), section 6) |
 | record stores | no `RecordEnumeration` and its helpers; 4 MiB of data per store |
-| vibration | no-op until a handler is installed ([RMS.md](RMS.md)) |
+| vibration | no-op until a handler is installed ([RMS.md](RMS.md)); `Display.vibrate` returns false |
+| network | none, by design: `Connector.open` throws `ConnectionNotFoundException` for every name (HTTP, SMS) |
+| high-level screens | `Form` and `TextField` are not drawn ([LCDUI.md](LCDUI.md), section 10) |
 
 ## 12. Tests
 

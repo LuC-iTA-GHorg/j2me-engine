@@ -18,6 +18,8 @@ struct javax_microedition_lcdui_Displayable {
 	struct java_lang_Object super;
 	jref title; /* String or NULL */
 	jint shown; /* 1 while it is the current displayable */
+	jref commands; /* Vector of Command (addCommand), or NULL */
+	jref listener; /* CommandListener, or NULL */
 };
 
 struct javax_microedition_lcdui_Canvas {
@@ -28,6 +30,13 @@ struct javax_microedition_lcdui_Canvas {
 
 struct com_nokia_mid_ui_FullCanvas {
 	struct javax_microedition_lcdui_Canvas super;
+};
+
+/* MIDP 2.0 javax.microedition.lcdui.game.GameCanvas: a Canvas with an off-screen buffer of the screen size. */
+struct javax_microedition_lcdui_game_GameCanvas {
+	struct javax_microedition_lcdui_Canvas super;
+	jref buffer;        /* mutable Image of the off-screen buffer */
+	jint suppress_keys; /* GameCanvas(true): game keys are not delivered to keyPressed/keyReleased/keyRepeated */
 };
 
 /* A pixel buffer of logical size w x h drawn at `scale` pixels per logical pixel (HD target: scale 2).
@@ -61,6 +70,7 @@ RT_THROWABLE_LAYOUT(javax_microedition_rms_InvalidRecordIDException)
 extern RtClass javax_microedition_midlet_MIDlet__class, javax_microedition_lcdui_Displayable__class;
 extern RtClass javax_microedition_lcdui_Canvas__class, com_nokia_mid_ui_FullCanvas__class;
 extern RtClass javax_microedition_lcdui_Graphics__class, javax_microedition_lcdui_Image__class;
+extern RtClass javax_microedition_lcdui_game_GameCanvas__class;
 
 /* The screen and the platform loop (src/lcdui/). midp_platform_init opens the window and installs the sleep
  * hook; midp_platform_quit closes it. midp_platform_midlet tells the loop which MIDlet to destroy when the
@@ -68,5 +78,6 @@ extern RtClass javax_microedition_lcdui_Graphics__class, javax_microedition_lcdu
 int midp_platform_init(void);
 void midp_platform_midlet(jref midlet);
 void midp_platform_quit(void);
+int midp_platform_serial_pending(void); /* Runnables queued by Display.callSerially wait to run */
 
 #endif

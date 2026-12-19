@@ -40,6 +40,9 @@ void lcd_fill(LcdSurface *s, const LcdClip *c, int x, int y, int w, int h, uint3
 void lcd_line(LcdSurface *s, const LcdClip *c, int x0, int y0, int x1, int y1, uint32_t argb, int dotted);
 /* Copies the source rectangle (logical pixels) of an image to x, y, blending by the source alpha. */
 void lcd_blit(LcdSurface *dst, const LcdClip *c, const LcdSurface *src, int sx, int sy, int w, int h, int x, int y);
+/* The same with a MIDP 2.0 Sprite transform t (0-7) of the source region; (x, y) is the top left of the result. */
+void lcd_blit_transform(LcdSurface *dst, const LcdClip *c, const LcdSurface *src, int sx, int sy, int w, int h, int t,
+	int x, int y);
 /* Fills the logical pixel (x, y) at sub-pixel mask: draws only the scale x scale cells set in mask (row major,
  * bit 0 = top left); used by the font to draw smoother glyphs on the HD target. */
 void lcd_cell(LcdSurface *s, const LcdClip *c, int x, int y, uint32_t argb, uint32_t mask);
@@ -50,6 +53,8 @@ void lcd_cell(LcdSurface *s, const LcdClip *c, int x, int y, uint32_t argb, uint
 jref lcd_graphics_new(LcdSurface *target, jref owner);
 void lcd_graphics_reset(jref g, int w, int h); /* state of a new paint: origin, full clip, black, default font */
 void lcd_graphics_clip(jref g, LcdClip *c);    /* current clip, intersected with the surface */
+/* Moves (x, y) from the anchor point to the top left of a w x h box; -1 for an invalid anchor (0 is TOP | LEFT). */
+int lcd_anchor_box(jint anchor, int w, int h, jint *x, jint *y);
 
 /* ---------------------------------------------------------------- images and HD (lcd_image.c, lcd_hd.c) */
 
@@ -110,6 +115,16 @@ void lcd_set_current(jref displayable);          /* Display.setCurrent: hide/sho
 jref lcd_current(void);
 void lcd_service_repaints(void);                 /* paints the current Canvas now if a repaint is pending */
 void lcd_key_event(int type, int key);           /* calls keyPressed/keyReleased/keyRepeated of the current Canvas */
+/* Commands of a Displayable (lcd_form.c). */
+void javax_microedition_lcdui_Displayable_addCommand__Ljavax_microedition_lcdui_Command_2(jref self, jref cmd);
+void javax_microedition_lcdui_Displayable_removeCommand__Ljavax_microedition_lcdui_Command_2(jref self, jref cmd);
+void javax_microedition_lcdui_Displayable_setCommandListener__Ljavax_microedition_lcdui_CommandListener_2(jref self, jref l);
+/* Graphics.drawRegion and Image.getRGB (lcd_region.c). */
+void javax_microedition_lcdui_Graphics_drawRegion__Ljavax_microedition_lcdui_Image_2IIIIIIII(jref g, jref img, jint sx, jint sy,
+	jint w, jint h, jint t, jint x, jint y, jint anchor);
+void javax_microedition_lcdui_Image_getRGB___3IIIIIII(jref self, jref data, jint off, jint scan, jint x, jint y, jint w, jint h);
+void lcd_call_serially(jref r);                  /* Display.callSerially: queued, run by the loop after repaints */
+void lcd_flushed(jref canvas);                 /* GameCanvas.flushGraphics wrote lcd_screen: present it if canvas is current */
 int lcd_save_screenshot(const char *path);       /* PNG of lcd_screen at its full resolution */
 
 /* Test script (lcd_script.c): timed key presses and screenshots. */
