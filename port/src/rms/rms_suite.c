@@ -91,3 +91,23 @@ const char *rms_suite_dir(void)
 	return suite_dir;
 }
 
+
+int rms_suite_lock(void)
+{
+	static int warned, cleaned;
+	char path[1200];
+	const char *dir = rms_suite_dir();
+	snprintf(path, sizeof path, "%s.lock", dir);
+	if (rms_os_mkdirs(dir) == 0 && rms_os_lock(path) == 0) {
+		if (!cleaned) { /* ours alone now: temporary files of a crashed run are garbage */
+			cleaned = 1;
+			rms_file_clean(dir);
+		}
+		return 0;
+	}
+	if (!warned) {
+		warned = 1;
+		fprintf(stderr, "record stores: %s is in use by another running copy; this one will neither read nor save\n", dir);
+	}
+	return -1;
+}

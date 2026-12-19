@@ -2,8 +2,11 @@
  * rms_java.c - javax.microedition.rms.RecordStore: opening, closing, deleting and listing record stores,
  * and the RecordStore exception classes. A store is read from its file when first opened and written back,
  * atomically, after every change (rms_file.c), so a record is on disk when addRecord returns. Several
- * RecordStore objects for the same name share one RmsStore. A damaged file is set aside as "<file>.bad"
- * and the store starts empty. RecordEnumeration and the listeners are not provided (the games do not use them).
+ * RecordStore objects for the same name share one RmsStore. A file whose content is damaged is set aside as
+ * "<file>.bad" and the store starts empty; one that cannot be read now (locked) throws RecordStoreException and
+ * stays as it is. The suite folder is locked for the process (rms_suite_lock): a second running copy of the
+ * program on the same folder gets RecordStoreException instead of mixing its saves with the first one.
+ * RecordEnumeration and the listeners are not provided (the games do not use them).
  * Source: MIDP 2.0 (JSR-118). Reliability: certain.
  */
 #include "rms_java.h"
@@ -23,6 +26,15 @@ RT_EXCEPTION_CLASS(javax_microedition_rms_InvalidRecordIDException, "javax/micro
 
 static RmsStore *open_stores; /* stores with at least one open RecordStore object */
 
+/* 0 when this process owns the suite folder; else RecordStoreException pending and -1. */
+static int owned(void)
+{
+	if (rms_suite_lock() == 0)
+		return 0;
+	rt_throw_new(&javax_microedition_rms_RecordStoreException__class, "the record stores are in use by another running copy");
+	return -1;
+}
+
 static void file_path(const char *store_name, char *out, size_t n)
 {
 	char file[400];
@@ -41,8 +53,10 @@ int rms_java_closed(jref self)
 int rms_java_save(RmsStore *s)
 {
 	char path[1500];
+	if (owned() != 0)
+		return -1;
 	file_path(s->name, path, sizeof path);
-	if (rms_os_mkdirs(rms_suite_dir()) == 0 && rms_file_save(s, path) == 0)
+	if (rms_file_save(s, path) == 0)
 		return 0;
 	rt_throw_new(&javax_microedition_rms_RecordStoreException__class, "cannot write the record store");
 	return -1;
@@ -74,11 +88,17 @@ static RmsStore *load_or_create(const char *name, int create)
 {
 	char path[1500];
 	int status = 0;
+	if (owned() != 0)
+		return NULL;
 	file_path(name, path, sizeof path);
 	RmsStore *s = rms_file_load(path, &status);
 	if (s)
 		return s;
-	if (status < 0) { /* damaged: keep the file for the user, start again */
+	if (status == -2) { /* there, but locked or unreadable now: never set aside or replaced */
+		rt_throw_new(&javax_microedition_rms_RecordStoreException__class, "cannot read the record store");
+		return NULL;
+	}
+	if (status < 0) { /* damaged content: keep the file for the user, start again */
 		char bad[1520];
 		snprintf(bad, sizeof bad, "%s.bad", path);
 		rms_os_replace(path, bad);
@@ -160,8 +180,14 @@ void javax_microedition_rms_RecordStore_deleteRecordStore__Ljava_lang_String_2(j
 	file_path(utf8, path, sizeof path);
 	if (find_open(utf8))
 		rt_throw_new(&javax_microedition_rms_RecordStoreException__class, "the record store is open");
-	else if (rms_os_remove(path) != 0)
-		rt_throw_new(&javax_microedition_rms_RecordStoreNotFoundException__class, utf8);
+	else if (owned() != 0)
+		; /* exception pending */
+	else if (rms_os_remove(path) != 0) {
+		if (rms_os_missing())
+			rt_throw_new(&javax_microedition_rms_RecordStoreNotFoundException__class, utf8);
+		else /* there but locked: the file stays, and so does the store */
+			rt_throw_new(&javax_microedition_rms_RecordStoreException__class, "cannot delete the record store");
+	}
 	free(utf8);
 }
 
@@ -182,7 +208,8 @@ jref javax_microedition_rms_RecordStore_listRecordStores__(void)
 	RT_NATIVE_FRAME(F, r, 2, "RecordStore.listRecordStores");
 	static Names list;
 	list.n = 0;
-	rms_os_list(rms_suite_dir(), ".rms", collect, &list);
+	if (rms_suite_lock() == 0) /* another running copy: no stores (listRecordStores throws nothing) */
+		rms_os_list(rms_suite_dir(), ".rms", collect, &list);
 	if (list.n > 0) {
 		r[0] = rt_new_array(rt_array_of(&java_lang_String__class), list.n);
 		for (int i = 0; i < list.n; i++) {

@@ -2,8 +2,10 @@
  * rms_file.c - the file of a record store. All integers little-endian:
  *   "J2RS", u32 format (1), u32 version, u32 next id, u32 record count, i64 modified (ms since 1970),
  *   u32 name length + name (UTF-8), then per record u32 id, u32 length, data; last u32: CRC-32 of all before.
- * Saving is atomic: the whole file is written to "<path>.tmp", flushed to disk and renamed over <path>, so a
- * crash leaves the old file or the new one, never half of each. Reliability: certain (own format).
+ * Saving is atomic: the whole file is written to "<path>.<process id>.tmp", flushed to disk and renamed over <path>, so a
+ * crash leaves the old file or the new one, never half of each; two processes never share a temporary file. Only a
+ * file whose content fails the checks is "damaged" (-1); one that cannot be opened or read now is -2.
+ * Reliability: certain (own format).
  */
 #include "rms.h"
 
@@ -67,7 +69,7 @@ int rms_file_save(const RmsStore *s, const char *path)
 	put32(&p, crc32(buf, (size_t)(p - buf)));
 
 	char tmp[1100];
-	snprintf(tmp, sizeof tmp, "%s.tmp", path);
+	snprintf(tmp, sizeof tmp, "%s.%lu.tmp", path, rms_os_pid());
 	FILE *f = rms_os_fopen(tmp, "wb");
 	int ok = f != NULL;
 	if (f) {
@@ -85,7 +87,7 @@ static uint8_t *read_all(const char *path, size_t *size, int *status)
 {
 	FILE *f = rms_os_fopen(path, "rb");
 	if (!f) {
-		*status = rms_os_exists(path) ? -1 : 1;
+		*status = rms_os_missing() ? 1 : -2;
 		return NULL;
 	}
 	fseek(f, 0, SEEK_END);
@@ -93,9 +95,9 @@ static uint8_t *read_all(const char *path, size_t *size, int *status)
 	fseek(f, 0, SEEK_SET);
 	uint8_t *buf = n >= 0 && (unsigned long)n <= MAX_FILE ? malloc((size_t)n + 1) : NULL;
 	if (!buf || fread(buf, 1, (size_t)n, f) != (size_t)n) {
+		*status = n > (long)MAX_FILE ? -1 : -2; /* too big is damage; a failed read is not */
 		free(buf);
 		fclose(f);
-		*status = -1;
 		return NULL;
 	}
 	fclose(f);
@@ -158,4 +160,16 @@ RmsStore *rms_file_load(const char *path, int *status)
 	if (!s)
 		*status = -1;
 	return s;
+}
+
+static void remove_tmp(const char *name, void *dir)
+{
+	char path[1200];
+	snprintf(path, sizeof path, "%s%s", (const char *)dir, name);
+	rms_os_remove(path);
+}
+
+int rms_file_clean(const char *dir)
+{
+	return rms_os_list(dir, ".tmp", remove_tmp, (void *)dir);
 }

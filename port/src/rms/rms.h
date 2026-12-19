@@ -45,10 +45,15 @@ int rms_store_delete(RmsStore *s, int32_t id);      /* 0, or -3 when there is no
 
 /* ---------------------------------------------------------------- rms_file.c */
 
-/* Writes the store to path atomically (temporary file, flushed to disk, then renamed over path). 0 or -1. */
+/* Writes the store to path atomically (temporary file "<path>.<process id>.tmp", flushed to disk, then renamed over
+ * path). 0 or -1. */
 int rms_file_save(const RmsStore *s, const char *path);
-/* Reads path into a new store. NULL with *status = 1 when the file does not exist, -1 when it is damaged. */
+/* Reads path into a new store. NULL with *status = 1 when the file does not exist, -1 when its content is damaged,
+ * -2 when it exists but cannot be read now (locked, I/O error): such a file must not be set aside. */
 RmsStore *rms_file_load(const char *path, int *status);
+/* Removes the temporary files a crash left in dir (with a trailing slash); only safe while no other process saves
+ * there, so after rms_os_lock. Returns how many there were, -1 if no dir. */
+int rms_file_clean(const char *dir);
 
 /* ---------------------------------------------------------------- rms_os.c */
 
@@ -56,14 +61,19 @@ RmsStore *rms_file_load(const char *path, int *status);
  * data folder (APPDATA), $XDG_DATA_HOME/j2me-engine or ~/.local/share/j2me-engine elsewhere. Returns 0 on success. */
 int rms_os_data_dir(char *out, size_t n);
 int rms_os_mkdirs(const char *path);                 /* the folder and its parents; 0 on success or if it exists */
-FILE *rms_os_fopen(const char *path, const char *mode);
+FILE *rms_os_fopen(const char *path, const char *mode); /* "rb", "wb" or "r+b" */
+int rms_os_missing(void);                            /* 1 when the last failed fopen or remove found no file */
 int rms_os_sync(FILE *f);                            /* flushes to disk; 0 on success */
 int rms_os_replace(const char *tmp, const char *dest); /* atomic rename, replacing dest; 0 on success */
 int rms_os_remove(const char *path);                 /* 0 on success */
+unsigned long rms_os_pid(void);                      /* id of this process */
 int rms_os_exists(const char *path);
 /* Calls cb(name, user) for every file of dir whose name ends with suffix; returns the count, -1 if no dir. */
 int rms_os_list(const char *dir, const char *suffix, void (*cb)(const char *name, void *user), void *user);
 int64_t rms_os_now_ms(void);
+/* Locks the file path for this process until it ends; 0 if this process holds it, -1 if another one does (or no
+ * file can be made). One lock per process: the first path that succeeds is kept. */
+int rms_os_lock(const char *path);
 
 /* ---------------------------------------------------------------- rms_suite.c */
 
@@ -73,6 +83,10 @@ const char *rms_suite_dir(void);
 void rms_file_name(const char *store_name, char *out, size_t n);
 /* The inverse: store name from a file name, 0 on success. */
 int rms_store_name_from_file(const char *file, char *out, size_t n);
+/* Creates the suite folder and locks it ("<suite folder>.lock") for this process, so that two running copies never
+ * mix their saves; 0 when this process holds it, -1 (with one warning on stderr) when another running copy does.
+ * The first time it succeeds it removes the temporary files a crashed run left (rms_file_clean). */
+int rms_suite_lock(void);
 /* Test hook: use dir (with a trailing '/') as the suite folder. */
 void rms_suite_set_dir(const char *dir);
 

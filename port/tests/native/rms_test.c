@@ -1,12 +1,23 @@
 /*
  * rms_test.c - tests of the record store without Java: records and ids, limits, the file format (write, read,
- * reopen), damage detection, atomic replacement, file names, listing. Usage: rms_test <empty work folder>.
+ * reopen), damage detection, atomic replacement, file names, listing, files held open or locked by someone else
+ * (never taken for damage, research/rms-bad in the dev repository), the lock of the suite folder between two
+ * processes. Usage: rms_test <empty work folder>; rms_test --lock-probe <file> is the second process of the lock test.
  */
 #include "check.h"
 #include "rms.h"
 
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <fcntl.h>
+#include <io.h>
+#include <process.h>
+#include <share.h>
+#include <sys/stat.h>
+#include <windows.h>
+#endif
 
 static char dir[600];
 
@@ -52,7 +63,7 @@ static void test_file_roundtrip(void)
 {
 	char path[700], tmp[720];
 	path_of("rs_towermode.rms", path, sizeof path);
-	snprintf(tmp, sizeof tmp, "%s.tmp", path);
+	snprintf(tmp, sizeof tmp, "%s.%lu.tmp", path, rms_os_pid());
 	RmsStore *s = rms_store_new("towermode");
 	uint8_t blob[300];
 	for (int i = 0; i < 300; i++)
@@ -112,6 +123,112 @@ static void test_missing_and_damaged(void)
 	rms_store_free(s);
 }
 
+/* A reader that holds the file open must not make a delete fail (the two-record file of research/rms-bad came from
+ * that). A replace waits for it (up to a second, then fails leaving the old file whole: Windows does not rename over
+ * an open file) and works once it is closed. */
+static void test_shared_reader(void)
+{
+	char path[700];
+	int status = 0;
+	path_of("rs_shared.rms", path, sizeof path);
+	RmsStore *s = rms_store_new("shared");
+	rms_store_add(s, (const uint8_t *)"one", 3);
+	CHECK_EQ(rms_file_save(s, path), 0);
+	FILE *held = rms_os_fopen(path, "rb");
+	CHECK(held != NULL);
+	rms_store_set(s, 1, (const uint8_t *)"two!", 4);
+	int saved = rms_file_save(s, path);
+	RmsStore *r = rms_file_load(path, &status); /* a whole file: the old one or the new one */
+	CHECK(r && status == 0 && rms_store_find(r, 1)->len == (saved == 0 ? 4u : 3u));
+	rms_store_free(r);
+	if (held)
+		fclose(held);
+	CHECK_EQ(rms_file_save(s, path), 0);
+	r = rms_file_load(path, &status);
+	CHECK(r && status == 0 && rms_store_find(r, 1)->len == 4);
+	rms_store_free(r);
+	held = rms_os_fopen(path, "rb");
+	CHECK_EQ(rms_os_remove(path), 0); /* deleted under the reader */
+	if (held)
+		fclose(held);
+	CHECK(!rms_os_exists(path));
+	CHECK(rms_os_remove(path) != 0 && rms_os_missing());
+	rms_store_free(s);
+}
+
+/* A file locked by another program is "cannot read now" (-2), never "damaged" (-1), and is left as it is. */
+static void test_locked_file(void)
+{
+#ifdef _WIN32
+	char path[700];
+	wchar_t w[700];
+	int status = 0, fd = -1;
+	path_of("rs_locked.rms", path, sizeof path);
+	RmsStore *s = rms_store_new("locked");
+	rms_store_add(s, (const uint8_t *)"keep", 4);
+	CHECK_EQ(rms_file_save(s, path), 0);
+	MultiByteToWideChar(CP_UTF8, 0, path, -1, w, 700);
+	CHECK_EQ(_wsopen_s(&fd, w, _O_RDONLY | _O_BINARY, _SH_DENYRW, _S_IREAD), 0);
+	CHECK(rms_file_load(path, &status) == NULL);
+	CHECK_EQ(status, -2);
+	CHECK(rms_os_remove(path) != 0 && !rms_os_missing());
+	if (fd >= 0)
+		_close(fd);
+	RmsStore *r = rms_file_load(path, &status);
+	CHECK(r && status == 0 && r->count == 1);
+	rms_store_free(r);
+	rms_store_free(s);
+	rms_os_remove(path);
+#endif
+}
+
+/* Exit code of "<self> --lock-probe <file>": 0 when that second process could take the lock, 1 when not. */
+static int probe(const char *self, const char *file)
+{
+#ifdef _WIN32
+	char a[700], b[700];
+	snprintf(a, sizeof a, "\"%s\"", self);
+	snprintf(b, sizeof b, "\"%s\"", file);
+	return (int)_spawnl(_P_WAIT, self, a, "--lock-probe", b, (char *)NULL);
+#else
+	char cmd[1500];
+	snprintf(cmd, sizeof cmd, "'%s' --lock-probe '%s'", self, file);
+	int rc = system(cmd);
+	return rc > 255 ? rc >> 8 : rc;
+#endif
+}
+
+static void test_lock(const char *self)
+{
+	char lock[700], other[700];
+	path_of(".lock", lock, sizeof lock);
+	path_of("other.lock", other, sizeof other);
+	CHECK_EQ(probe(self, lock), 0); /* free: the probe takes it and ends, which frees it again */
+	CHECK_EQ(rms_os_lock(lock), 0);
+	CHECK_EQ(rms_os_lock(lock), 0); /* this process already holds it */
+	CHECK_EQ(probe(self, lock), 1); /* a second running copy cannot have it */
+	CHECK_EQ(probe(self, other), 0);
+}
+
+/* Temporary files a crash left are removed, the stores are not. */
+static void test_clean(void)
+{
+	char tmp[700], keep[700];
+	path_of("rs_crashed.rms.4242.tmp", tmp, sizeof tmp);
+	path_of("rs_kept.rms", keep, sizeof keep);
+	FILE *f = rms_os_fopen(tmp, "wb");
+	if (f)
+		fclose(f);
+	RmsStore *s = rms_store_new("kept");
+	CHECK_EQ(rms_file_save(s, keep), 0);
+	CHECK(rms_file_clean(dir) >= 1);
+	CHECK(!rms_os_exists(tmp));
+	CHECK(rms_os_exists(keep));
+	CHECK_EQ(rms_file_clean(dir), 0);
+	rms_os_remove(keep);
+	rms_store_free(s);
+}
+
 static void test_names(void)
 {
 	char file[300], back[300];
@@ -156,6 +273,8 @@ static void test_data_dir(void)
 
 int main(int argc, char **argv)
 {
+	if (argc == 3 && strcmp(argv[1], "--lock-probe") == 0)
+		return rms_os_lock(argv[2]) == 0 ? 0 : 1;
 	if (argc < 2) {
 		puts("usage: rms_test <work folder>");
 		return 2;
@@ -166,6 +285,10 @@ int main(int argc, char **argv)
 	test_limit();
 	test_file_roundtrip();
 	test_missing_and_damaged();
+	test_shared_reader();
+	test_locked_file();
+	test_lock(argv[0]);
+	test_clean();
 	test_names();
 	test_listing();
 	test_data_dir();
