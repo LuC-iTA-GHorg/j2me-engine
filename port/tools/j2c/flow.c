@@ -178,9 +178,16 @@ static int merge(Flow *f, uint32_t pc, const char *t, int d)
 	return changed;
 }
 
-/* Successors of the instruction at pc (branch targets first). Returns the count; *falls = 1 when it
- * can also continue with the next instruction. */
-static int successors(const uint8_t *code, uint32_t pc, uint32_t *out, int max, int *falls)
+/* Room for the successors of the instruction at pc, the next instruction included: a switch has one target per 4
+ * bytes of its length at most (tableswitch 4 per case, lookupswitch 8, plus the default). */
+static size_t max_successors(const uint8_t *code, uint32_t pc)
+{
+	return (size_t)op_length(code, pc) / 4 + 2;
+}
+
+/* Successors of the instruction at pc (branch targets first), into out (max_successors entries). Returns the count;
+ * *falls = 1 when it can also continue with the next instruction. */
+static int successors(const uint8_t *code, uint32_t pc, uint32_t *out, int *falls)
 {
 	uint8_t op = code[pc];
 	int n = 0;
@@ -196,7 +203,7 @@ static int successors(const uint8_t *code, uint32_t pc, uint32_t *out, int max, 
 		out[n++] = (uint32_t)((int32_t)pc + op_s4(code + p));
 		int count = op == OP_TABLESWITCH ? op_s4(code + p + 8) - op_s4(code + p + 4) + 1 : op_s4(code + p + 4);
 		int stride = op == OP_TABLESWITCH ? 4 : 8, first = op == OP_TABLESWITCH ? 12 : 12;
-		for (int i = 0; i < count && n < max; i++)
+		for (int i = 0; i < count; i++)
 			out[n++] = (uint32_t)((int32_t)pc + op_s4(code + p + (uint32_t)first + (uint32_t)(i * stride)));
 		*falls = 0;
 	} else if ((op >= OP_IRETURN && op <= OP_RETURN) || op == OP_ATHROW) {
@@ -232,22 +239,25 @@ static int visit(const ClassFile *c, const Method *m, Flow *f, uint32_t pc, uint
 		return -1;
 	if (visit_handlers(m, f, pc, work, nwork) < 0)
 		return -1;
-	uint32_t succ[1024];
-	int falls, n = successors(m->code, pc, succ, 1024, &falls);
+	uint32_t *succ = xcalloc(max_successors(m->code, pc), sizeof(uint32_t));
+	int falls, n = successors(m->code, pc, succ, &falls), rc = 0;
 	if (falls)
 		succ[n++] = pc + (uint32_t)op_length(m->code, pc);
-	for (int i = 0; i < n; i++) {
-		if (succ[i] >= m->code_len)
-			return -1;
+	for (int i = 0; i < n && rc == 0; i++) {
+		if (succ[i] >= m->code_len) {
+			rc = -1;
+			break;
+		}
 		if (i < n - falls)
 			f->target[succ[i]] = 1;
 		int r = merge(f, succ[i], t, d);
 		if (r < 0)
-			return -1;
-		if (r)
+			rc = -1;
+		else if (r)
 			work[(*nwork)++] = succ[i];
 	}
-	return 0;
+	free(succ);
+	return rc;
 }
 
 int flow_analyze(const ClassFile *c, const Method *m, Flow *f)
@@ -258,7 +268,7 @@ int flow_analyze(const ClassFile *c, const Method *m, Flow *f)
 	f->target = calloc(m->code_len, 1);
 	for (uint32_t i = 0; i < m->code_len; i++)
 		f->depth[i] = -1;
-	/* every visit can queue at most one entry per successor and handler: bound the worklist */
+	/* every visit can queue at most one entry per successor and handler: the worklist grows before it */
 	size_t cap = (size_t)m->code_len * 4 + 1024;
 	uint32_t *work = malloc(cap * sizeof(uint32_t));
 	int nwork = 0;
@@ -266,7 +276,7 @@ int flow_analyze(const ClassFile *c, const Method *m, Flow *f)
 	work[nwork++] = 0;
 	while (nwork > 0) {
 		uint32_t pc = work[--nwork];
-		if ((size_t)nwork + 1024 + (size_t)m->nexc > cap) {
+		while ((size_t)nwork + max_successors(m->code, pc) + (size_t)m->nexc > cap) {
 			cap *= 2;
 			work = realloc(work, cap * sizeof(uint32_t));
 		}
