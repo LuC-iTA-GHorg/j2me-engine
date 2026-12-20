@@ -100,10 +100,8 @@ if ($Sdl2) { $cfg += "-DCMAKE_PREFIX_PATH=$($Sdl2 -replace '\\', '/')" }
 if ((Invoke-Quiet $cm $cfg $log) -ne 0) { throw "configuring the tests failed (see $log)" }
 if ((Invoke-Quiet $cm @("--build", $b2, "--config", "Release") "$log.build") -ne 0) { throw "building the tests failed (see $log.build)" }
 $warnings = (Select-String -Path "$log.build" -Pattern "warning C\d+|error C\d+|warning:|error:" | Measure-Object).Count
-if ($Sdl2) {
-    Copy-Item (Join-Path $Sdl2 "lib\x64\SDL2.dll") (Join-Path $b2 "Release") -Force
-    $env:SDL_AUDIODRIVER = "dummy"
-}
+# SDL2.dll is already next to each test program (j2me_add_game copies it)
+if ($Sdl2) { $env:SDL_AUDIODRIVER = "dummy" }
 
 $data = Join-Path $Work "data"
 if (Test-Path $data) { Remove-Item -Recurse -Force $data }
