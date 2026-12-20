@@ -1,6 +1,6 @@
 @echo off
 rem Collects in GAME_ROOT\dist everything needed to play, built by build.bat: the executable, SDL2.dll, the user's
-rem own JAR (copied from GAME_ROOT\build), the SoundFont of tools\soundfont if there is one, and a short README.txt.
+rem own JAR and the SoundFont (both copied there by build.bat, the SoundFont if it had one), and a short README.txt.
 rem   GAME_ROOT   game project (default: the engine folder)    GAME_NAME   executable name (required)
 rem   GAME_TITLE  title for README.txt (default: GAME_NAME)
 rem The dist folder contains the game's JAR: do not publish it. Run build.bat first.
@@ -17,7 +17,7 @@ if not exist "%OUT%" mkdir "%OUT%"
 copy /y "%BLD%\%GAME_NAME%.exe" "%OUT%\" >nul || exit /b 1
 if exist "%BLD%\SDL2.dll" copy /y "%BLD%\SDL2.dll" "%OUT%\" >nul
 copy /y "%BLD%\*.jar" "%OUT%\" >nul
-if exist "%ENGINE%\tools\soundfont\*.sf2" copy /y "%ENGINE%\tools\soundfont\*.sf2" "%OUT%\" >nul
+if exist "%BLD%\*.sf2" copy /y "%BLD%\*.sf2" "%OUT%\" >nul
 (
 	echo Unofficial native port of %GAME_TITLE% made with j2me-engine. Not affiliated with or endorsed by the
 	echo publisher or developer of the game. This folder contains your own copy of the game's JAR: do not share it.
