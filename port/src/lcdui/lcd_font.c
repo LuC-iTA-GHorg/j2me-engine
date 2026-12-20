@@ -152,7 +152,7 @@ jint javax_microedition_lcdui_Font_getFace__(jref self) { return FT(self)->face;
 jint javax_microedition_lcdui_Font_getStyle__(jref self) { return FT(self)->style; }
 jint javax_microedition_lcdui_Font_getSize__(jref self) { return FT(self)->size; }
 jint javax_microedition_lcdui_Font_isBold__(jref self) { return bold(self); }
-jint javax_microedition_lcdui_Font_charWidth__C(jref self, jint c) { return lcd_glyph(c)->width + bold(self); }
+jint javax_microedition_lcdui_Font_charWidth__C(jref self, jint c) { return advance(self, lcd_glyph(c)); }
 
 jint javax_microedition_lcdui_Font_stringWidth__Ljava_lang_String_2(jref self, jref s)
 {

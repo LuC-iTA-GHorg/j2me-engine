@@ -1,0 +1,22 @@
+charWidth = stringWidth, system: true
+charWidth = stringWidth, monospace: true
+charWidth = stringWidth, proportional: true
+monospace i = W: true
+clip x: 1
+clip y: 2
+clipRect x: 2
+clipRect w: 2
+inside the clip: 16711680
+left of the clip: 16777215
+below the clip: 16777215
+transform 0: 17 33 18 34 19 35
+transform 5: 19 18 17 35 34 33
+transform 3: 35 19 34 18 33 17
+transform 6: 33 34 35 17 18 19
+transform 2: 33 17 34 18 35 19
+transform 7: 35 34 33 19 18 17
+transform 1: 19 35 18 34 17 33
+transform 4: 17 18 19 33 34 35
+centred top left: 17
+centred bottom right: 35
+drawImage BASELINE throws: true
