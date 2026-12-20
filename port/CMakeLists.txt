@@ -83,6 +83,7 @@ find_package(SDL2 QUIET)
 if(SDL2_FOUND)
     set_target_properties(SDL2::SDL2 PROPERTIES IMPORTED_GLOBAL TRUE) # j2me_add_game copies its DLL next to the game
     add_subdirectory(src/m3g)
+    j2me_warnings(m3g)
     add_library(j2me_midp STATIC
         src/midp/midlet.c
         src/midp/midp_io.c

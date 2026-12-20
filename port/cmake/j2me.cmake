@@ -11,8 +11,6 @@ function(j2me_add_game target dir)
     target_include_directories(${target} PRIVATE "${dir}")
     if(TARGET j2me_midp)
         target_link_libraries(${target} PRIVATE j2me_midp)
-        add_custom_command(TARGET ${target} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:SDL2::SDL2>" "$<TARGET_FILE_DIR:${target}>")
     else()
         target_link_libraries(${target} PRIVATE j2me_rt)
     endif()
