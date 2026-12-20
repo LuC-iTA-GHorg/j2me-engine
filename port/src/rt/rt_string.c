@@ -73,12 +73,13 @@ jref rt_string_from_utf8(const char *s)
 	return rt_string_from_mutf8(s, strlen(s));
 }
 
-char *rt_string_to_utf8(jref s)
+char *rt_string_to_utf8_n(jref s, size_t *size)
 {
 	if (!s) {
 		char *r = malloc(5);
 		if (r)
 			memcpy(r, "null", 5);
+		*size = 4;
 		return r;
 	}
 	jint n = RT_STR_LEN(s);
@@ -106,7 +107,14 @@ char *rt_string_to_utf8(jref s)
 		*o++ = (char)(0x80 | (u & 0x3F));
 	}
 	*o = 0;
+	*size = (size_t)(o - out);
 	return out;
+}
+
+char *rt_string_to_utf8(jref s)
+{
+	size_t size;
+	return rt_string_to_utf8_n(s, &size);
 }
 
 jint rt_string_hash(jref s)

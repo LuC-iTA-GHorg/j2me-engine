@@ -102,6 +102,9 @@ public class TestStrings {
         System.out.println(u.length());
         System.out.println((int) u.charAt(3));
         System.out.println(u.hashCode());
+        byte[] b = "a\u0000b\u00e9".getBytes();
+        System.out.println(b.length);
+        System.out.println(b[2]);
     }
 
     static void outOfRange() {

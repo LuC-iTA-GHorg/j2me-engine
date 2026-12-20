@@ -95,6 +95,7 @@ jref rt_string_from_chars(const jchar *chars, jint len);
 jref rt_string_from_utf8(const char *s);              /* UTF-8 or modified UTF-8, NUL-terminated */
 jref rt_string_from_mutf8(const char *s, size_t n);   /* n bytes of (modified) UTF-8 */
 char *rt_string_to_utf8(jref s);                      /* malloc'd UTF-8; "null" for NULL */
+char *rt_string_to_utf8_n(jref s, size_t *size);      /* the same, *size = its bytes (U+0000 included) */
 jref rt_intern(jref s);                               /* the canonical String with the same chars */
 jint rt_string_hash(jref s);
 int rt_string_equals(jref a, jref b);                 /* both non-null */

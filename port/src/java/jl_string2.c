@@ -96,8 +96,9 @@ jref java_lang_String_toLowerCase__(jref self) { return map_case(self, 0); }
 
 jref java_lang_String_getBytes__(jref self)
 {
-	char *u = rt_string_to_utf8(self);
-	jint n = (jint)strlen(u);
+	size_t size;
+	char *u = rt_string_to_utf8_n(self, &size);
+	jint n = (jint)size; /* not strlen: U+0000 is a 0 byte inside the string */
 	jref a = rt_new_array(rt_array_of(&rt_prim_B), n);
 	memcpy(RT_ADATA(a, int8_t), u, (size_t)n);
 	free(u);
