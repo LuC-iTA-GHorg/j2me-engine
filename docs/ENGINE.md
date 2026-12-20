@@ -384,9 +384,11 @@ GC stress loop. The JDK is used only here; the engine and the games never need i
 Two more scripts cover sound, record stores and devices ([AUDIO.md](AUDIO.md), section 7); both write only
 outside the repository (`%TEMP%`, or `-Work`):
 
-- `port/tests/run-native-tests.ps1 [-Cmake <exe>]`: C programs with no Java (SMF reader, sequencer, mixer,
-  record store and file format); also builds `midirender` (MIDI to WAV).
+- `port/tests/run-native-tests.ps1 [-Cmake <exe>]`: C programs with no Java (SMF reader, sequencer and mixer with a
+  synthesizer that counts the notes it gets, `tests/native/fake_synth.c`, record store and file format, M3G loader on
+  files built by the test); also builds `midirender` (MIDI to WAV).
 - `port/tests/run-device-tests.ps1 -Jdk <JDK> -MidpApi <jar> [-Sdl2 <folder>]`: Java programs of
   `port/tests/device/`, translated, run and compared with hand-written `.expected` files; the record store test
-  runs twice on one data folder to show that saves are read again. `-MidpApi` is any jar with the
+  runs twice on one data folder to show that saves are read again; `LcduiTest` draws on mutable images (fonts,
+  clip and translation, anchors, the eight `drawRegion` transforms, `getRGB`). `-MidpApi` is any jar with the
   `javax.microedition` classes (javac only).
