@@ -45,22 +45,26 @@ static jref append_ascii(jref self, const char *s)
 	return append_chars(self, tmp, n);
 }
 
+/* Constructors: a char[] of exactly the initial capacity (capacity() must return it, even 0 or 1). */
+static int initial(jref self, jint cap)
+{
+	SB(self)->value = rt_new_array(rt_array_of(&rt_prim_C), cap);
+	return SB(self)->value == NULL;
+}
+
 void java_lang_StringBuffer__init__(jref self)
 {
-	ensure(self, 16);
+	initial(self, 16);
 }
 
 void java_lang_StringBuffer__init__I(jref self, jint cap)
 {
-	if (cap < 0)
-		rt_throw_new(&java_lang_NegativeArraySizeException__class, NULL);
-	else
-		ensure(self, cap);
+	initial(self, cap); /* NegativeArraySizeException for cap < 0 */
 }
 
 void java_lang_StringBuffer__init__Ljava_lang_String_2(jref self, jref s)
 {
-	if (!rt_nchk(s) && !ensure(self, RT_STR_LEN(s) + 16)) {
+	if (!rt_nchk(s) && !initial(self, RT_STR_LEN(s) + 16)) {
 		/* s is held by the caller's frame */
 		append_chars(self, RT_STR_CHARS(s), RT_STR_LEN(s));
 	}

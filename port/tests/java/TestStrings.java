@@ -66,6 +66,19 @@ public class TestStrings {
         System.out.println(sb.reverse().toString());
     }
 
+    // capacity() is what a fixed-size text field compares length() with (new StringBuffer(max))
+    static void capacities() {
+        int[] caps = {0, 1, 2, 7};
+        for (int i = 0; i < caps.length; i++) {
+            StringBuffer b = new StringBuffer(caps[i]);
+            System.out.println(b.capacity());
+            b.append("abc");
+            System.out.println(b.capacity());
+        }
+        System.out.println(new StringBuffer().capacity());
+        System.out.println(new StringBuffer("abc").capacity());
+    }
+
     static void numbers() {
         System.out.println(Integer.parseInt("12345"));
         System.out.println(Integer.parseInt("-2147483648"));
@@ -108,6 +121,7 @@ public class TestStrings {
         basics();
         identity();
         buffers();
+        capacities();
         numbers();
         unicode();
         outOfRange();
