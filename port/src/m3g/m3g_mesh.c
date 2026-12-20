@@ -136,7 +136,6 @@ static void push_triangle(struct M3GRenderer *r, const SubState *st, const M3GVe
     }
     t->depth = depth;
     t->layer = (int16_t)st->layer;
-    t->blended = (uint8_t)st->blended;
     t->blend = (uint8_t)st->blend;
     t->linear = (uint8_t)st->linear;
     t->alpha_key = (uint16_t)st->alpha_key;
