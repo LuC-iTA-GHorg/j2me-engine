@@ -79,18 +79,6 @@ void m3g_mat_post_rotate(M3GMatrix *a, float angle_deg, float ax, float ay, floa
     m3g_mat_mul(a, a, &r);
 }
 
-void m3g_mat_transpose(M3GMatrix *a)
-{
-    int i, j;
-    for (i = 0; i < 4; i++) {
-        for (j = i + 1; j < 4; j++) {
-            float t = a->m[4 * i + j];
-            a->m[4 * i + j] = a->m[4 * j + i];
-            a->m[4 * j + i] = t;
-        }
-    }
-}
-
 void m3g_mat_apply(const M3GMatrix *a, const float in[4], float out[4])
 {
     float r[4];

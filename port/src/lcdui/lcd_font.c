@@ -17,7 +17,6 @@
 enum { FACE_SYSTEM = 0, FACE_MONOSPACE = 32, FACE_PROPORTIONAL = 64 };
 enum { STYLE_BOLD = 1, STYLE_ITALIC = 2, STYLE_UNDERLINED = 4 };
 enum { SIZE_MEDIUM = 0, SIZE_SMALL = 8, SIZE_LARGE = 16 };
-enum { HCENTER = 1, VCENTER = 2, LEFT = 4, RIGHT = 8, TOP = 16, BOTTOM = 32, BASELINE = 64 };
 
 struct javax_microedition_lcdui_Font {
 	struct java_lang_Object super;
@@ -98,13 +97,13 @@ static void draw_glyph(LcdSurface *s, const LcdClip *c, const LcdGlyph *g, int x
 
 void lcd_font_draw(jref g, jref f, const jchar *s, int n, int x, int y, int anchor)
 {
-	int w = lcd_font_chars_width(f, s, n), hz = anchor & (LEFT | RIGHT | HCENTER), vt = anchor & (TOP | BOTTOM | BASELINE);
-	if (anchor != 0 && ((anchor & ~(LEFT | RIGHT | HCENTER | TOP | BOTTOM | BASELINE)) || !hz || !vt || (hz & (hz - 1)) || (vt & (vt - 1)))) {
+	int w = lcd_font_chars_width(f, s, n), hz, vt;
+	if (lcd_anchor_parts(anchor, LCD_BASELINE, &hz, &vt) != 0) {
 		rt_throw_new(&java_lang_IllegalArgumentException__class, "anchor");
 		return;
 	}
-	x += LCD_GR(g)->tx - (hz == HCENTER ? w / 2 : hz == RIGHT ? w : 0);
-	y += LCD_GR(g)->ty - (vt == BASELINE ? lcd_font_baseline(f) : vt == BOTTOM ? lcd_font_height(f) : 0);
+	x += LCD_GR(g)->tx - (hz == LCD_HCENTER ? w / 2 : hz == LCD_RIGHT ? w : 0);
+	y += LCD_GR(g)->ty - (vt == LCD_BASELINE ? lcd_font_baseline(f) : vt == LCD_BOTTOM ? lcd_font_height(f) : 0);
 	LcdClip c;
 	lcd_graphics_clip(g, &c);
 	uint32_t argb = 0xFF000000u | (uint32_t)LCD_GR(g)->color;
@@ -152,7 +151,7 @@ jint javax_microedition_lcdui_Font_getFace__(jref self) { return FT(self)->face;
 jint javax_microedition_lcdui_Font_getStyle__(jref self) { return FT(self)->style; }
 jint javax_microedition_lcdui_Font_getSize__(jref self) { return FT(self)->size; }
 jint javax_microedition_lcdui_Font_isBold__(jref self) { return bold(self); }
-jint javax_microedition_lcdui_Font_charWidth__C(jref self, jint c) { return lcd_glyph(c)->width + bold(self); }
+jint javax_microedition_lcdui_Font_charWidth__C(jref self, jint c) { return advance(self, lcd_glyph(c)); }
 
 jint javax_microedition_lcdui_Font_stringWidth__Ljava_lang_String_2(jref self, jref s)
 {

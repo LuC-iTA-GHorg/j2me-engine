@@ -21,7 +21,6 @@ typedef struct M3GTri {
     uint8_t col[3][4];
     float depth;                /* mean normalized device z: smaller is nearer */
     int16_t layer;
-    uint8_t blended;            /* 0 = REPLACE (drawn first inside a layer) */
     uint8_t blend;              /* SDL blend mode index: see m3g_draw.c */
     uint8_t linear;
     uint16_t alpha_key;         /* texture alpha threshold key (threshold, bit 8 = binary alpha) */

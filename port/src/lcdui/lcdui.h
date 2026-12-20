@@ -53,6 +53,12 @@ void lcd_cell(LcdSurface *s, const LcdClip *c, int x, int y, uint32_t argb, uint
 jref lcd_graphics_new(LcdSurface *target, jref owner);
 void lcd_graphics_reset(jref g, int w, int h); /* state of a new paint: origin, full clip, black, default font */
 void lcd_graphics_clip(jref g, LcdClip *c);    /* current clip, intersected with the surface */
+/* Anchor points of Graphics (MIDP 2.0 values). */
+enum { LCD_HCENTER = 1, LCD_VCENTER = 2, LCD_LEFT = 4, LCD_RIGHT = 8, LCD_TOP = 16, LCD_BOTTOM = 32, LCD_BASELINE = 64,
+	LCD_HMASK = LCD_LEFT | LCD_RIGHT | LCD_HCENTER };
+/* Horizontal and vertical parts of an anchor (0 is TOP | LEFT); the vertical one is TOP, BOTTOM or `middle` (VCENTER
+ * for images, BASELINE for text). Returns -1 if the anchor is not valid. */
+int lcd_anchor_parts(jint anchor, int middle, int *hz, int *vt);
 /* Moves (x, y) from the anchor point to the top left of a w x h box; -1 for an invalid anchor (0 is TOP | LEFT). */
 int lcd_anchor_box(jint anchor, int w, int h, jint *x, jint *y);
 
@@ -62,6 +68,7 @@ int lcd_anchor_box(jint anchor, int w, int h, jint *x, jint *y);
 /* Pixels at lcd_cfg.scale for a PNG of the application: an HD file of the same resource index if one exists
  * (exactly twice the size), otherwise Scale2x or pixel copies. Returns 0 or -1 (not a PNG). */
 int lcd_hd_image(const uint8_t *png, size_t len, LcdSurface *out);
+jref javax_microedition_lcdui_Image_createImage__II(jint w, jint h); /* also the buffer of a GameCanvas */
 
 /* ---------------------------------------------------------------- fonts (lcd_font.c, lcd_glyphs.c) */
 

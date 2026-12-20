@@ -100,7 +100,7 @@ void seq_seek(Seq *q, int64_t us)
 	if (q->synth)
 		synth_reset(q->synth);
 	q->idx = 0;
-	while (q->idx < q->song->count && q->when[q->idx] <= target) {
+	while (q->idx < q->song->count && q->when[q->idx] < target) { /* the events at target play from there */
 		const SmfEvent *e = &q->song->events[q->idx++];
 		if (q->synth && (e->status & 0xF0) != 0x80 && (e->status & 0xF0) != 0x90) /* no notes: only the set-up */
 			synth_message(q->synth, e->status, e->d1, e->d2);

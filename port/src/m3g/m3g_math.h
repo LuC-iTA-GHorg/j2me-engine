@@ -21,7 +21,6 @@ void m3g_mat_post_scale(M3GMatrix *a, float sx, float sy, float sz);
 void m3g_mat_post_rotate(M3GMatrix *a, float angle_deg, float ax, float ay, float az);
 /* Returns 0 (and leaves a untouched) when the matrix is singular. */
 int m3g_mat_invert(M3GMatrix *a);
-void m3g_mat_transpose(M3GMatrix *a);
 /* out = a * in (in and out are 4-component column vectors; they may alias) */
 void m3g_mat_apply(const M3GMatrix *a, const float in[4], float out[4]);
 /* Projection matrices of Camera.setPerspective / setParallel. */

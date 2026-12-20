@@ -42,6 +42,22 @@ M3GObject *m3g_parse_vertex_array(M3GLoadCtx *c, M3GReader *r)
     return (r->err || !va->data) ? NULL : &va->o;
 }
 
+/* Every array of a VertexBuffer has the same vertex count (JSR-184 VertexBuffer.setPositions, setNormals, setColors,
+ * setTexCoords throw IllegalArgumentException otherwise): the renderer reads all of them for every position. */
+static int same_counts(const M3GVertexBuffer *vb)
+{
+    const M3GVertexArray *a[3 + M3G_MAX_TEXCOORDS] = {vb->positions, vb->normals, vb->colors};
+    uint32_t i, n = 0;
+    for (i = 0; i < vb->ntex; i++) a[3 + i] = vb->tex[i].array;
+    for (i = 0; i < 3 + vb->ntex; i++) {
+        if (a[i] && n && a[i]->count != n) {
+            return 0;
+        }
+        if (a[i]) n = a[i]->count;
+    }
+    return 1;
+}
+
 M3GObject *m3g_parse_vertex_buffer(M3GLoadCtx *c, M3GReader *r)
 {
     M3GVertexBuffer *vb = (M3GVertexBuffer *)m3g_calloc_obj(c, sizeof *vb, M3G_T_VERTEX_BUFFER);
@@ -65,7 +81,7 @@ M3GObject *m3g_parse_vertex_buffer(M3GLoadCtx *c, M3GReader *r)
         for (k = 0; k < 3; k++) vb->tex[i].bias[k] = m3g_rd_f32(r);
         vb->tex[i].scale = m3g_rd_f32(r);
     }
-    return r->err ? NULL : &vb->o;
+    return (r->err || !same_counts(vb)) ? NULL : &vb->o;
 }
 
 /* Reads `n` indices of the given width code (0 = u32, 1 = u8, 2 = u16). */

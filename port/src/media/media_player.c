@@ -264,8 +264,6 @@ static void player_remove_listener(jref self, jref l)
 			P(self)->listeners[i] = NULL;
 }
 
-extern jref media_player_get_control(jref self, jref name);
-extern jref media_player_get_controls(jref self);
 
 #define M(n, d, f) {n, d, (RtFn)f}
 static const RtMethod player_methods[] = {
