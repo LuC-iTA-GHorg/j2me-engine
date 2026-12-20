@@ -110,7 +110,7 @@ jint java_io_ByteArrayInputStream_read___3BII(jref self, jref arr, jint off, jin
 	if (range_bad(arr, off, n))
 		return 0;
 	if (b->pos >= b->count)
-		return n == 0 ? 0 : -1;
+		return -1; /* also for n == 0, as in Java */
 	if (n > b->count - b->pos)
 		n = b->count - b->pos;
 	memcpy(RT_ADATA(arr, uint8_t) + off, RT_ADATA(b->buf, uint8_t) + b->pos, (size_t)n);
