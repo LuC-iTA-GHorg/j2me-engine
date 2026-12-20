@@ -123,7 +123,7 @@ int selftest(const uint8_t *data, size_t size)
     size_t zsize = 0;
     uint8_t *z = recompress(data, size, &zsize);
     M3GFile *a = NULL, *b = NULL;
-    char err[200];
+    char err[200] = "cannot rebuild the file with a zlib section";
     int rc = 0;
     int seam;
     if (m3g_load(data, size, &a, err, sizeof err) != 0 || !z || m3g_load(z, zsize, &b, err, sizeof err) != 0) {
