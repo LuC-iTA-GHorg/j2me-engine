@@ -44,7 +44,7 @@ $enginePort = $port -replace '\\', '/'
 $src = Join-Path $PSScriptRoot "native"
 if ((Invoke-Quiet $cm @("-S", $src, "-B", $build, "-DENGINE_PORT=$enginePort") $log) -ne 0) { throw "configure failed (see $log)" }
 if ((Invoke-Quiet $cm @("--build", $build, "--config", "Release") "$log.build") -ne 0) { throw "build failed (see $log.build)" }
-$warnings = (Select-String -Path "$log.build" -Pattern "warning C\d+|error C\d+" | Measure-Object).Count
+$warnings = (Select-String -Path "$log.build" -Pattern "warning C\d+|error C\d+|warning:|error:" | Measure-Object).Count
 
 $failed = 0
 foreach ($t in @("smf_test", "seq_test")) {
