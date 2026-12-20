@@ -136,7 +136,7 @@ jref java_lang_Class_toString__(jref self)
 	return s;
 }
 
-/* getResourceAsStream is implemented with the other streams (jio_resource.c). */
+/* getResourceAsStream is implemented with the other streams (jio_input.c). */
 jref java_lang_Class_getResourceAsStream__Ljava_lang_String_2(jref self, jref name);
 
 static const RtMethod class_methods[] = {
