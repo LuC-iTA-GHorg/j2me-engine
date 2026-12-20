@@ -26,32 +26,7 @@ $ErrorActionPreference = "Stop"
 $port = Split-Path -Parent $PSScriptRoot
 $tests = Join-Path $PSScriptRoot "device"
 
-function Find-Cmake {
-    if ($Cmake) { return $Cmake }
-    $onPath = Get-Command cmake -ErrorAction SilentlyContinue
-    if ($onPath) { return $onPath.Source }
-    $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
-    if (Test-Path $vswhere) {
-        $vs = & $vswhere -latest -products * -property installationPath
-        $candidate = Join-Path $vs "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
-        if (Test-Path $candidate) { return $candidate }
-    }
-    throw "cmake not found: pass -Cmake <path to cmake.exe>"
-}
-
-function Invoke-Quiet([string]$exe, [string[]]$arguments, [string]$out) {
-    $opts = @{ FilePath = $exe; NoNewWindow = $true; Wait = $true; PassThru = $true
-        RedirectStandardOutput = $out; RedirectStandardError = "$out.err" }
-    if ($arguments.Count -gt 0) {
-        $opts.ArgumentList = $arguments | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
-    }
-    return (Start-Process @opts).ExitCode
-}
-
-function Read-Lines([string]$path) {
-    $text = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8)
-    return ($text -replace "`r`n", "`n").TrimEnd("`n").Split("`n")
-}
+. (Join-Path $PSScriptRoot "test-common.ps1")
 
 function Compare-Output([string]$name, [string]$actualPath, [string]$expectedPath) {
     $want = Read-Lines $expectedPath

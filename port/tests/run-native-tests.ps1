@@ -14,27 +14,7 @@ param(
 $ErrorActionPreference = "Stop"
 $port = Split-Path -Parent $PSScriptRoot
 
-function Find-Cmake {
-    if ($Cmake) { return $Cmake }
-    $onPath = Get-Command cmake -ErrorAction SilentlyContinue
-    if ($onPath) { return $onPath.Source }
-    $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
-    if (Test-Path $vswhere) {
-        $vs = & $vswhere -latest -products * -property installationPath
-        $candidate = Join-Path $vs "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
-        if (Test-Path $candidate) { return $candidate }
-    }
-    throw "cmake not found: pass -Cmake <path to cmake.exe>"
-}
-
-function Invoke-Quiet([string]$exe, [string[]]$arguments, [string]$out) {
-    $opts = @{ FilePath = $exe; NoNewWindow = $true; Wait = $true; PassThru = $true
-        RedirectStandardOutput = $out; RedirectStandardError = "$out.err" }
-    if ($arguments.Count -gt 0) {
-        $opts.ArgumentList = $arguments | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
-    }
-    return (Start-Process @opts).ExitCode
-}
+. (Join-Path $PSScriptRoot "test-common.ps1")
 
 New-Item -ItemType Directory -Force $Work | Out-Null
 $cm = Find-Cmake
