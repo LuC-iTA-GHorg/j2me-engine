@@ -229,9 +229,10 @@ static int visit_handlers(const Method *m, Flow *f, uint32_t pc, uint32_t *work,
 	return 0;
 }
 
-static int visit(const ClassFile *c, const Method *m, Flow *f, uint32_t pc, uint32_t *work, int *nwork)
+/* The state after the instruction at pc (in t, room for max_stack words and the pushes checked after them) flows
+ * to its handlers and successors. */
+static int visit_in(const ClassFile *c, const Method *m, Flow *f, uint32_t pc, uint32_t *work, int *nwork, char *t)
 {
-	char t[1024];
 	int d = f->depth[pc];
 	Effect e;
 	memcpy(t, f->types[pc], (size_t)d);
@@ -257,6 +258,14 @@ static int visit(const ClassFile *c, const Method *m, Flow *f, uint32_t pc, uint
 			work[(*nwork)++] = succ[i];
 	}
 	free(succ);
+	return rc;
+}
+
+static int visit(const ClassFile *c, const Method *m, Flow *f, uint32_t pc, uint32_t *work, int *nwork)
+{
+	char *t = xcalloc((size_t)m->max_stack + 8, 1); /* a push of 2 words or dup2_x2 can pass max_stack before apply checks */
+	int rc = visit_in(c, m, f, pc, work, nwork, t);
+	free(t);
 	return rc;
 }
 
