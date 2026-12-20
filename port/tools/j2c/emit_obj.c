@@ -54,6 +54,14 @@ static void emit_clinit_check(Emit *e, const char *cls)
 	free(m);
 }
 
+/* C name of a field of a system class: f_<mangled name>. */
+static char *ext_field_cname(const char *name)
+{
+	char *m = mangle(name), *r = fmt("f_%s", m);
+	free(m);
+	return r;
+}
+
 static int emit_field(Emit *e, uint8_t op, int idx)
 {
 	const char *cls, *name, *desc;
@@ -65,7 +73,7 @@ static int emit_field(Emit *e, uint8_t op, int idx)
 	int vw = is_get ? e->depth : e->depth - ((kind == 'J' || kind == 'D') ? 2 : 1);
 	int ow = is_static ? -1 : (is_get ? e->depth - 1 : vw - 1);
 	char *mo = mangle(owner ? owner->name : cls);
-	char *fname = owner ? game_field_cname(owner, name, desc) : fmt("f_%s", mangle(name));
+	char *fname = owner ? game_field_cname(owner, name, desc) : ext_field_cname(name);
 	if (!owner)
 		prog_add_ext(e->p, is_static ? EXT_STATIC_FIELD : EXT_INSTANCE_FIELD, cls, name, desc);
 	if (is_static) {
