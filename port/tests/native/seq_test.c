@@ -1,10 +1,11 @@
 /*
- * seq_test.c - tests of the sequencer and the mixer without a SoundFont (silent timing): end of media at the
- * right frame, passes, forever, pause and resume, seek, an empty song, and the mixer's end-of-media queue.
+ * seq_test.c - tests of the sequencer and the mixer (silent timing, a counting synthesizer: fake_synth.c): end of media
+ * at the right frame, passes, forever, pause and resume, seek, notes at the seek point, an empty song, the mixer queue.
  */
 #include "check.h"
 #include "smf_builder.h"
 #include "mixer.h"
+#include "fake_synth.h"
 
 #define RATE 44100
 #define BLOCK 1024
@@ -110,6 +111,29 @@ static void test_seek(void)
 	seq_free(q);
 }
 
+/* MMAPI setMediaTime(t) then start(): the notes that begin exactly at t are played (two notes, at 0 and 0.5 s). */
+static void test_seek_to_a_note(void)
+{
+	SmfSong two;
+	SmfBuilder t;
+	sb_begin(&t, 0, 1, 480);
+	sb_track(&t);
+	sb_event3(&t, 0, 0x90, 60, 100);
+	sb_event3(&t, 240, 0x80, 60, 0);
+	sb_event3(&t, 240, 0x90, 64, 100);
+	sb_event3(&t, 240, 0x80, 64, 0);
+	sb_end_track(&t, 240);
+	CHECK_EQ(smf_parse(t.data, t.len, &two, NULL), 0);
+	Synth *s = synth_new(RATE);
+	Seq *q = seq_new(&two, s, RATE);
+	seq_seek(q, 500000);
+	seq_play(q);
+	CHECK(run_until_eom(q, RATE * 5) >= 0);
+	CHECK_EQ(fake_synth_note_ons(s), 1);
+	seq_free(q);
+	smf_free(&two);
+}
+
 static void test_empty_song(void)
 {
 	SmfSong empty;
@@ -164,6 +188,7 @@ int main(void)
 	test_forever_then_pause();
 	test_pause_resume();
 	test_seek();
+	test_seek_to_a_note();
 	test_empty_song();
 	test_mixer_queue();
 	smf_free(&song);

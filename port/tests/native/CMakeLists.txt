@@ -30,11 +30,14 @@ add_library(rms_core STATIC ${rms}/rms_os.c ${rms}/rms_store.c ${rms}/rms_file.c
 target_include_directories(rms_core PUBLIC ${rms})
 j2me_warnings(rms_core)
 
-foreach(name smf_test seq_test)
-    add_executable(${name} ${name}.c)
-    target_link_libraries(${name} PRIVATE media_core)
-    j2me_warnings(${name})
-endforeach()
+add_executable(smf_test smf_test.c)
+target_link_libraries(smf_test PRIVATE media_core)
+j2me_warnings(smf_test)
+
+# The sequencer and the mixer with the counting synthesizer of fake_synth.c instead of a real one.
+add_executable(seq_test seq_test.c fake_synth.c ${media}/smf.c ${media}/seq.c ${media}/mixer.c ${media}/audio_null.c)
+target_include_directories(seq_test PRIVATE ${media})
+j2me_warnings(seq_test)
 
 add_executable(rms_test rms_test.c)
 target_link_libraries(rms_test PRIVATE rms_core)
