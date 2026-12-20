@@ -1,4 +1,4 @@
-# Native tests of the media and RMS modules (no Java, no translated game) and the midirender tool.
+# Native tests of the media, RMS and M3G loader modules (no Java, no translated game) and the midirender tool.
 # Built by run-native-tests.ps1: cmake -S <this folder> -B <build> -DENGINE_PORT=<port folder>
 cmake_minimum_required(VERSION 3.16)
 project(j2me_native_tests C)
@@ -46,3 +46,13 @@ j2me_warnings(rms_test)
 add_executable(midirender midirender.c)
 target_link_libraries(midirender PRIVATE media_core)
 j2me_warnings(midirender)
+
+# The M3G file loader alone (no renderer, no SDL2).
+set(m3g ${ENGINE_PORT}/src/m3g)
+add_executable(m3g_test m3g_test.c ${m3g}/m3g_load.c ${m3g}/m3g_parse_app.c ${m3g}/m3g_parse_base.c ${m3g}/m3g_parse_geom.c
+    ${m3g}/m3g_parse_group.c ${m3g}/m3g_scene.c ${m3g}/m3g_math.c ${m3g}/m3g_inflate.c ${ENGINE_PORT}/src/jar/inflate.c)
+target_include_directories(m3g_test PRIVATE ${m3g} ${ENGINE_PORT}/src/jar)
+if(NOT MSVC)
+    target_link_libraries(m3g_test PRIVATE m)
+endif()
+j2me_warnings(m3g_test)
