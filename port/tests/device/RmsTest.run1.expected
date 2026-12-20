@@ -6,6 +6,7 @@ id a: 1
 id b: 2
 id c: 3
 empty id: 4
+empty record: null
 records: 4
 next id: 5
 bravo!

@@ -82,10 +82,10 @@ static RmsRecord *record_of(jref self, jint id)
 static jref rs_get_record(jref self, jint id)
 {
 	RmsRecord *r = record_of(self, id);
-	if (!r)
-		return NULL;
+	if (!r || r->len == 0)
+		return NULL; /* MIDP 2.0: "if the record has no data, this method will return null" */
 	jref arr = rt_new_array(rt_array_of(&rt_prim_B), (jint)r->len);
-	if (arr && r->len)
+	if (arr)
 		memcpy(RT_ADATA(arr, uint8_t), r->data, r->len);
 	return arr;
 }

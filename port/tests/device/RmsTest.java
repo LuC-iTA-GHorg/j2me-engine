@@ -61,6 +61,7 @@ public class RmsTest {
         say("id b", rs.addRecord(b, 0, b.length));
         say("id c", rs.addRecord(c, 2, 7));
         say("empty id", rs.addRecord(null, 0, 0));
+        System.out.println(rs.getRecord(4) == null ? "empty record: null" : "empty record: an array");
         say("records", rs.getNumRecords());
         say("next id", rs.getNextRecordID());
         System.out.println(text(rs.getRecord(2)));
