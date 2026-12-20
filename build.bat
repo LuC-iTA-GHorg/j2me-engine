@@ -25,6 +25,8 @@ for %%I in ("%GAME_ROOT%") do set "GAME_ROOT=%%~fI"
 set "OUT=%GAME_ROOT%\build"
 set "MODE=release"
 set "USE_MSVC="
+rem Internal: the game step sets it; a value from the caller's environment must not reach the engine configure
+set "EXTRA_ARGS="
 for %%A in (%*) do (
 	if /i "%%~A"=="clean" set "MODE=clean"
 	if /i "%%~A"=="debug" set "MODE=debug"
