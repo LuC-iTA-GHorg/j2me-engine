@@ -87,7 +87,5 @@ int rms_store_name_from_file(const char *file, char *out, size_t n);
  * mix their saves; 0 when this process holds it, -1 (with one warning on stderr) when another running copy does.
  * The first time it succeeds it removes the temporary files a crashed run left (rms_file_clean). */
 int rms_suite_lock(void);
-/* Test hook: use dir (with a trailing '/') as the suite folder. */
-void rms_suite_set_dir(const char *dir);
 
 #endif

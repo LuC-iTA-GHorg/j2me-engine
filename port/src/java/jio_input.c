@@ -143,7 +143,6 @@ jint jio_read_byte(jref in)
 	return ((jint(*)(jref))fn)(in);
 }
 
-void java_io_InputStream__init__(jref self) { (void)self; }
 
 jint java_io_InputStream_read___3BII(jref self, jref arr, jint off, jint n)
 {

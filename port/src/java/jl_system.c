@@ -38,7 +38,6 @@ void jl_init(void)
 
 jlong java_lang_System_currentTimeMillis__(void) { return rt_time_millis(); }
 void java_lang_System_gc__(void) { rt_gc(); }
-jint java_lang_System_identityHashCode__Ljava_lang_Object_2(jref o) { return o ? rt_identity_hash(o) : 0; }
 
 jref java_lang_System_getProperty__Ljava_lang_String_2(jref key)
 {
@@ -91,32 +90,6 @@ void java_lang_System_arraycopy__Ljava_lang_Object_2ILjava_lang_Object_2II(jref 
 RtClass java_lang_System__class = {.name = "java/lang/System", .super = &java_lang_Object__class, .flags = RT_ACC_PUBLIC | RT_ACC_FINAL,
 	.size = sizeof(struct java_lang_Object), .init_state = RT_INIT_DONE};
 
-/* ---------------------------------------------------------------- Runtime */
-
-static jref runtime_instance;
-
-jref java_lang_Runtime_getRuntime__(void)
-{
-	if (!runtime_instance) {
-		rt_root_add(&runtime_instance);
-		runtime_instance = rt_new(&java_lang_Runtime__class);
-	}
-	return runtime_instance;
-}
-
-jlong java_lang_Runtime_totalMemory__(jref self) { (void)self; return (jlong)rt_heap_bytes() + (16 << 20); }
-jlong java_lang_Runtime_freeMemory__(jref self) { (void)self; return 16 << 20; }
-void java_lang_Runtime_gc__(jref self) { (void)self; rt_gc(); }
-
-static const RtMethod runtime_methods[] = {
-	{"totalMemory", "()J", (RtFn)java_lang_Runtime_totalMemory__},
-	{"freeMemory", "()J", (RtFn)java_lang_Runtime_freeMemory__},
-	{"gc", "()V", (RtFn)java_lang_Runtime_gc__},
-};
-
-RtClass java_lang_Runtime__class = {.name = "java/lang/Runtime", .super = &java_lang_Object__class, .flags = RT_ACC_PUBLIC,
-	.size = sizeof(struct java_lang_Object), .methods = runtime_methods, .nmethods = 3, .init_state = RT_INIT_DONE};
-
 /* ---------------------------------------------------------------- Thread */
 
 void rt_add_sleep_pump(void (*pump)(void))
@@ -135,7 +108,6 @@ RtSleepHook rt_set_sleep_hook(RtSleepHook hook)
 	return old;
 }
 
-void java_lang_Thread__init__(jref self) { (void)self; }
 void java_lang_Thread__init__Ljava_lang_Runnable_2(jref self, jref target) { TH(self)->target = target; }
 
 void java_lang_Thread_run__(jref self)
@@ -211,7 +183,6 @@ void java_lang_Thread_join__(jref self)
 }
 
 jint java_lang_Thread_isAlive__(jref self) { return TH(self)->state == 1 || TH(self)->state == 2; }
-jref java_lang_Thread_currentThread__(void) { return current; }
 
 static const RtMethod thread_methods[] = {
 	{"run", "()V", (RtFn)java_lang_Thread_run__},

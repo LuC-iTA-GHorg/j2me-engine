@@ -37,11 +37,6 @@ int jl_string_index_check(jref s, jint begin, jint end)
 	return 0;
 }
 
-void java_lang_String__init__(jref self)
-{
-	set_chars(self, NULL, 0);
-}
-
 void java_lang_String__init__Ljava_lang_String_2(jref self, jref other)
 {
 	if (!rt_nchk(other))

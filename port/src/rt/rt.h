@@ -135,9 +135,7 @@ jref rt_new(RtClass *cls);                /* instance of cls (class must be init
 void rt_gc(void);                         /* full collection now */
 void rt_root_add(jref *slot);             /* a global C variable that holds a reference */
 void rt_root_range(jref *base, int count); /* count consecutive global references */
-void rt_root_remove(jref *slot);
 void rt_register_classes(RtClass *const *classes, int n); /* classes with static reference fields */
-size_t rt_heap_bytes(void);
 
 /* ---------------------------------------------------------------- classes and arrays (rt_class.c) */
 

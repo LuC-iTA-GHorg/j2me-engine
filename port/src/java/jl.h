@@ -77,7 +77,6 @@ struct java_lang_Integer {
 
 extern RtClass java_lang_String__class, java_lang_StringBuffer__class, java_lang_Class__class, java_lang_Integer__class;
 extern RtClass java_lang_Thread__class, java_lang_Runnable__class, java_lang_Math__class, java_lang_System__class;
-extern RtClass java_lang_Runtime__class;
 extern RtClass java_lang_Throwable__class, java_lang_Exception__class, java_lang_Error__class, java_lang_RuntimeException__class;
 extern RtClass java_lang_NullPointerException__class, java_lang_ArithmeticException__class, java_lang_ClassCastException__class;
 extern RtClass java_lang_IndexOutOfBoundsException__class, java_lang_ArrayIndexOutOfBoundsException__class;

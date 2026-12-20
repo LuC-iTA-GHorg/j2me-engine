@@ -63,7 +63,6 @@ jref java_io_ByteArrayOutputStream_toByteArray__(jref self)
 
 jint java_io_ByteArrayOutputStream_size__(jref self) { return BAOS(self)->count; }
 void java_io_ByteArrayOutputStream_reset__(jref self) { BAOS(self)->count = 0; }
-void java_io_OutputStream__init__(jref self) { (void)self; }
 void java_io_OutputStream_close__(jref self) { (void)self; }
 void java_io_OutputStream_flush__(jref self) { (void)self; }
 

@@ -46,13 +46,6 @@ jref java_lang_Integer_toString__II(jint v, jint radix)
 	return rt_string_of_int(v, radix);
 }
 
-jref java_lang_Integer_valueOf__I(jint v)
-{
-	jref o = rt_new(&java_lang_Integer__class);
-	((struct java_lang_Integer *)o)->value = v;
-	return o;
-}
-
 jint java_lang_Integer_parseInt__Ljava_lang_String_2I(jref s, jint radix)
 {
 	if (!s || radix < 2 || radix > 36 || RT_STR_LEN(s) == 0)

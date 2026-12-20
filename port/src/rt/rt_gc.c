@@ -50,15 +50,6 @@ void rt_root_add(jref *slot)
 	rt_root_range(slot, 1);
 }
 
-void rt_root_remove(jref *slot)
-{
-	for (int i = 0; i < nroots; i++)
-		if (roots[i].base == slot) {
-			roots[i] = roots[--nroots];
-			return;
-		}
-}
-
 void rt_register_classes(RtClass *const *classes, int n)
 {
 	class_lists = realloc((void *)class_lists, (size_t)(nclass_lists + 1) * sizeof(*class_lists));
@@ -67,11 +58,6 @@ void rt_register_classes(RtClass *const *classes, int n)
 		rt_fatal("out of memory (classes)");
 	class_lists[nclass_lists] = classes;
 	class_counts[nclass_lists++] = n;
-}
-
-size_t rt_heap_bytes(void)
-{
-	return heap_bytes;
 }
 
 static void push(jref o)

@@ -113,28 +113,6 @@ jref java_lang_String_valueOf__C(jint c)
 	return rt_string_from_chars(&ch, 1);
 }
 
-jref java_lang_String_valueOf__Z(jint b) { return rt_string_from_utf8(b ? "true" : "false"); }
-
-jref java_lang_String_valueOf__J(jlong v)
-{
-	char buf[32];
-	snprintf(buf, sizeof(buf), "%lld", (long long)v);
-	return rt_string_from_utf8(buf);
-}
-
-jref java_lang_String_valueOf__Ljava_lang_Object_2(jref o)
-{
-	if (!o)
-		return rt_string_from_utf8("null");
-	RtFn fn = rt_find_method(o->cls, "toString", "()Ljava/lang/String;");
-	return ((jref(*)(jref))fn)(o);
-}
-
-jref java_lang_String_valueOf___3C(jref a)
-{
-	return rt_nchk(a) ? NULL : rt_string_from_chars(RT_ADATA(a, jchar), RT_ALEN(a));
-}
-
 /* Natives of jl_string.c used by the method table. */
 jint java_lang_String_length__(jref);
 jint java_lang_String_charAt__I(jref, jint);

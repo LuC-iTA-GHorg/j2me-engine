@@ -51,8 +51,6 @@ static void suite_name(char *out, size_t n)
 		out[len - 1] = '_';
 }
 
-void rms_suite_set_dir(const char *dir) { snprintf(suite_dir, sizeof suite_dir, "%s", dir); }
-
 const char *rms_suite_dir(void)
 {
 	if (!suite_dir[0]) {
@@ -64,7 +62,6 @@ const char *rms_suite_dir(void)
 	}
 	return suite_dir;
 }
-
 
 int rms_suite_lock(void)
 {

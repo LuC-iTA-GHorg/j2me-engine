@@ -45,14 +45,3 @@ jref javax_microedition_io_Connector_open__Ljava_lang_String_2(jref name)
 	return NULL;
 }
 
-jref javax_microedition_io_Connector_open__Ljava_lang_String_2I(jref name, jint mode)
-{
-	(void)mode;
-	return javax_microedition_io_Connector_open__Ljava_lang_String_2(name);
-}
-
-jref javax_microedition_io_Connector_open__Ljava_lang_String_2IZ(jref name, jint mode, jint timeouts)
-{
-	(void)mode, (void)timeouts;
-	return javax_microedition_io_Connector_open__Ljava_lang_String_2(name);
-}
