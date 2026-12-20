@@ -1,5 +1,5 @@
 <#
-run-device-tests.ps1 - tests of the MMAPI, RMS and DeviceControl modules through translated Java programs.
+run-device-tests.ps1 - tests of the MMAPI, RMS, DeviceControl and lcdui modules through translated Java programs.
 
 For every tests\device\<Name>.java: javac --release 8 against a jar with the MIDP API (compile only), translate with
 j2c (--main <Name>), build with the engine, run, and compare the output with tests\device\<Name>.expected
@@ -13,6 +13,8 @@ these APIs to compare with.
 -MidpApi is any jar that contains the javax.microedition classes (used by javac only). -Sdl2 builds the engine with
 audio output through SDL2 and runs the tests on SDL's "dummy" audio driver (no sound, real time pacing). The record
 stores of the runs go to <Work>\data (J2ME_DATADIR); nothing is written inside the repository.
+A test that imports javax.microedition.lcdui (LcduiTest) needs the lcdui layer, which the engine builds only when CMake
+finds SDL2 (-Sdl2, or SDL2 on the PATH): without it the test is reported as "skip" and does not count as a failure.
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Jdk,
@@ -81,8 +83,10 @@ if ($Sdl2) { $env:SDL_AUDIODRIVER = "dummy" }
 $data = Join-Path $Work "data"
 if (Test-Path $data) { Remove-Item -Recurse -Force $data }
 $env:J2ME_DATADIR = $data
+$skipped = @(Get-Content (Join-Path $b2 "skipped.txt") | Where-Object { $_ })
 $failed = 0
 foreach ($n in $names) {
+    if ($skipped -contains $n) { Write-Output "skip $n (lcdui needs SDL2: pass -Sdl2)"; continue }
     $exe = (Get-ChildItem -Recurse -Filter "test_$n.exe" $b2 | Select-Object -First 1).FullName
     $runs = if (Test-Path (Join-Path $tests "$n.run1.expected")) { @("run1", "run2") } else { @("") }
     foreach ($run in $runs) {
@@ -96,5 +100,5 @@ foreach ($n in $names) {
     }
 }
 Write-Output "compiler warnings: $warnings"
-Write-Output "$($names.Count) device test program(s), $failed failed run(s)"
+Write-Output "$($names.Count) device test program(s), $($skipped.Count) skipped, $failed failed run(s)"
 if ($failed -gt 0) { exit 1 }
