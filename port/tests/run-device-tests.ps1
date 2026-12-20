@@ -88,6 +88,12 @@ $failed = 0
 foreach ($n in $names) {
     if ($skipped -contains $n) { Write-Output "skip $n (lcdui needs SDL2: pass -Sdl2)"; continue }
     $exe = (Get-ChildItem -Recurse -Filter "test_$n.exe" $b2 | Select-Object -First 1).FullName
+    if (-not $exe) {
+        # Linked by the build but gone: on this machine the antivirus has removed fresh test programs.
+        Write-Output "FAIL ${n}: test_$n.exe not found in $b2 after the build (removed by an antivirus?)"
+        $failed++
+        continue
+    }
     $runs = if (Test-Path (Join-Path $tests "$n.run1.expected")) { @("run1", "run2") } else { @("") }
     foreach ($run in $runs) {
         $tag = if ($run) { "$n.$run" } else { $n }
