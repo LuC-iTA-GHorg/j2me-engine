@@ -177,7 +177,7 @@ void java_util_Random__init__(jref self) { java_util_Random_setSeed__J(self, rt_
 static jint next_bits(jref self, int bits)
 {
 	R(self)->seed = rt_ladd(rt_lmul(R(self)->seed, MULT), 0xB) & MASK;
-	return (jint)rt_lushr(R(self)->seed, 48 - bits);
+	return rt_l2i(rt_lushr(R(self)->seed, 48 - bits));
 }
 
 jint java_util_Random_nextInt__(jref self) { return next_bits(self, 32); }
@@ -194,7 +194,7 @@ jint java_util_Random_nextInt__I(jref self, jint n)
 	do {
 		bits = next_bits(self, 31);
 		val = bits % n;
-	} while (bits - val + (n - 1) < 0);
+	} while (rt_iadd(rt_isub(bits, val), n - 1) < 0); /* wraps around, as in Java */
 	return val;
 }
 

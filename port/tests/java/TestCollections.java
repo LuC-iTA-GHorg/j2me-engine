@@ -84,6 +84,13 @@ public class TestCollections {
         for (int i = 0; i < 1000; i++)
             acc += r3.nextInt() >>> 28;
         System.out.println(acc);
+        // a bound above 2^30 that is not a power of two: Java draws again when bits - val + (n - 1) overflows
+        Random r4 = new Random(99);
+        long sum = 0;
+        for (int i = 0; i < 200; i++)
+            sum += r4.nextInt(1500000001);
+        System.out.println(sum);
+        System.out.println(r4.nextInt());
     }
 
     public static void main(String[] args) {
