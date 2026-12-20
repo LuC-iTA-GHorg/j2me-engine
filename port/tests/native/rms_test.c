@@ -1,8 +1,8 @@
 /*
  * rms_test.c - tests of the record store without Java: records and ids, limits, the file format (write, read,
  * reopen), damage detection, atomic replacement, file names, listing, files held open or locked by someone else
- * (never taken for damage, research/rms-bad in the dev repository), the lock of the suite folder between two
- * processes. Usage: rms_test <empty work folder>; rms_test --lock-probe <file> is the second process of the lock test.
+ * (never taken for damage), the lock of the suite folder between two processes.
+ * Usage: rms_test <empty work folder>; rms_test --lock-probe <file> is the second process of the lock test.
  */
 #include "check.h"
 #include "rms.h"
@@ -123,9 +123,9 @@ static void test_missing_and_damaged(void)
 	rms_store_free(s);
 }
 
-/* A reader that holds the file open must not make a delete fail (the two-record file of research/rms-bad came from
- * that). A replace waits for it (up to a second, then fails leaving the old file whole: Windows does not rename over
- * an open file) and works once it is closed. */
+/* A reader that holds the file open must not make a delete fail (two copies of a game that interleaved their saves
+ * left a store with two records that way). A replace waits for it (up to a second, then fails leaving the old file
+ * whole: Windows does not rename over an open file) and works once it is closed. */
 static void test_shared_reader(void)
 {
 	char path[700];

@@ -1,10 +1,7 @@
 # RMS – record stores and device control
 
-How `RecordStore` (MIDP 2.0) and `com.nokia.mid.ui.DeviceControl` work in the engine (`port/src/rms/`, `port/src/device/`).
-Sound is in [AUDIO.md](AUDIO.md); the rest of the runtime in [ENGINE.md](ENGINE.md).
-
-`javax.microedition.rms.RecordStore` lives in `port/src/rms/`; `com.nokia.mid.ui.DeviceControl` in
-`port/src/device/`. The MIDP rules are followed, including the exceptions: the first `openRecordStore(name,
+How `javax.microedition.rms.RecordStore` (MIDP 2.0, `port/src/rms/`) and `com.nokia.mid.ui.DeviceControl`
+(`port/src/device/`) work in the engine. The MIDP rules are followed, including the exceptions: the first `openRecordStore(name,
 false)` of a game throws `RecordStoreNotFoundException` (games use this to detect their first start), a closed
 store throws `RecordStoreNotOpenException`, an unknown id `InvalidRecordIDException`, a store over 4 MiB
 `RecordStoreFullException`. Not provided: `RecordEnumeration`, `RecordFilter`, `RecordComparator`,
@@ -36,8 +33,7 @@ tries again for up to one second. The folder `rms/` is locked by the first runni
 it (`rms/.lock`, freed by the system when the process ends): a second copy on the same folder prints one warning
 on stderr, gets `RecordStoreException` from `openRecordStore` and `deleteRecordStore` and an empty
 `listRecordStores`, so it neither reads nor saves. Without the lock two copies interleave a game's "delete the
-store, create it, add the record" and leave stores with records of both (research `rms-bad` of the Tower Bloxx
-port: a `citymode` with two records, then a valid file set aside as `.bad`). When the lock is taken, the
+store, create it, add the record" and leave stores with records of both. When the lock is taken, the
 temporary files a crashed run left are removed.
 
 **DeviceControl.** `startVibra(freq, ms)`, `stopVibra()` and `setLights(num, level)` check their arguments as

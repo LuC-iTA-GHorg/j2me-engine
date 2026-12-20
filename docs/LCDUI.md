@@ -1,10 +1,10 @@
 # LCDUI – window, loop, keys, drawing and HD images
 
 The module `port/src/lcdui/` implements the MIDP 2.0 `javax.microedition.lcdui` classes a full-screen game uses
-(`Display`, `Displayable`, `Canvas`, `Graphics`, `Image`, `Font`, `Command`) and Nokia's `com.nokia.mid.ui.FullCanvas`,
-on SDL2. It follows the native ABI of [ENGINE.md](ENGINE.md) (section 10) and replaces the former `stub_lcdui.c` and
-`stub_graphics.c`. It is built into the static library `j2me_midp` (section 2 of ENGINE.md) together with the MIDlet
-life cycle, the remaining stubs and the M3G module.
+(`Display`, `Displayable`, `Canvas`, `GameCanvas`, `Graphics`, `Image`, `Font`, `Command`, and `Form` without drawing)
+and Nokia's `com.nokia.mid.ui.FullCanvas`, on SDL2. It follows the native ABI of [ENGINE.md](ENGINE.md) (section 10)
+and is built into the static library `j2me_midp` (ENGINE.md, section 2) together with the MIDlet life cycle and the
+M3G classes.
 
 ## 1. Files
 
@@ -50,8 +50,8 @@ settings.
 | `--fps N` | frames presented per second at most | `60` |
 | `--hd <folder>` | folder of HD replacement images (section 6) | none |
 | `--scale2x 0\|1` | images without an HD file are enlarged with Scale2x (1) or by pixel copies (0) | `1` |
-| `--mouse 0|1` | the mouse acts as phone keys (section 4) | `1` |
-| `--letter-keys 0|1` | the PC letters A–Z are the digit keys of the phone keypad (section 4) | `1` |
+| `--mouse 0\|1` | the mouse acts as phone keys (section 4) | `1` |
+| `--letter-keys 0\|1` | the PC letters A–Z are the digit keys of the phone keypad (section 4) | `1` |
 | `--script <file>` | test script (section 9) | none |
 
 **Screen size.** A MIDP 1.0 game that draws on a Nokia `FullCanvas` has no fixed size in its bytecode or manifest: it
@@ -110,9 +110,9 @@ other key, as Nokia phones do. `getKeyCode` returns the arrow or select code of 
 Key repeat comes from the operating system and is delivered as `keyRepeated` (`hasRepeatEvents` is true). Pointer
 events are not delivered (`hasPointerEvents` is false).
 
-**Mouse.** The game has no pointer code (no `pointerPressed`, `hasPointerEvents` is false), so the mouse is turned into
-phone keys by `lcd_mouse.c` and the game sees only keys. `--mouse 0` ignores the mouse. Window coordinates are mapped to
-logical pixels with the same integer zoom and centring as the presentation, so window size and F11 do not matter;
+**Mouse.** Pointer events are not delivered, so `lcd_mouse.c` turns the mouse into phone keys and the game sees only
+keys. `--mouse 0` ignores the mouse. Window coordinates are mapped to logical pixels with the same integer zoom and
+centring as the presentation, so window size and F11 do not matter;
 clicks on the black bars are ignored. Press and release are real: the key goes down with the button and up when the
 button is released, wherever the pointer is then.
 
@@ -124,7 +124,7 @@ button is released, wherever the pointer is then.
 | right click | −7 right soft key (back) |
 | wheel up / down | −1 / −2, press and release at once (menus) |
 
-The strip is where the game draws the labels of its commands (`class_12.method_208`: small bold font height + 6 pixels, the
+The strip is where a full-screen game draws its soft key labels (in Tower Bloxx: small bold font height + 6 pixels, the
 left label at the left corner, the right one at the right corner). The middle third of the strip is still select.
 
 ## 5. Drawing
@@ -135,8 +135,8 @@ The screen is an ARGB surface (`LcdSurface`) of `--hd-scale` × the logical size
 w+1 × h+1 pixels), `drawLine` (Bresenham; `DOTTED` stroke draws every other pixel), `translate`, `setClip`, `clipRect`,
 `drawImage` with all valid anchors (others throw `IllegalArgumentException`), `drawString`, `drawChar`, alpha
 blending of images. Mutable images (`Image.createImage(w, h)`) have their own surface at the same scale and their own
-`Graphics`. Not implemented, because MIDP 1.0 full-screen games do not call them: `drawRegion`, `drawRGB`, arcs,
-triangles, `copyArea`, high-level screens (`Form`, `List`, `Alert`, `TextBox`).
+`Graphics`. `drawRegion` supports the 8 transforms (`lcd_region.c`). Not implemented, because the games ported so far
+do not call them: `drawRGB`, arcs, triangles, `copyArea`, and drawing of high-level screens (section 10).
 
 The window shows the surface through a streaming texture, centred with the largest integer zoom that fits;
 nearest-neighbour filtering when the zoom is a multiple of the HD scale, linear otherwise.

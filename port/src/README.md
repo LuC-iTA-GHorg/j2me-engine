@@ -6,15 +6,15 @@ The architecture and the native ABI are described in [docs/ENGINE.md](../../docs
 | Folder | Content |
 |---|---|
 | `rt/` | core: object and class layout (`rt.h`), Java arithmetic (`rt_ops.h`), GC, classes and dispatch, exceptions, strings, startup |
-| `java/` | `java.lang` (Object, Class, String, StringBuffer, Integer, Math, System, Runtime, Thread, Throwable, exceptions), |
-| | `java.util` (Vector, Hashtable, Random), `java.io` (streams) |
-| `jar/` | ZIP reader and the one raw-inflate decoder of the engine (`j2me_inflate`: translator, runtime, M3G module) |
+| `java/` | `java.lang` (Object, String, StringBuffer, Integer, Math, System, Thread, exceptions…), `java.util`, `java.io` |
+| `jar/` | ZIP reader, manifest and the one raw-inflate decoder of the engine (`j2me_inflate`: translator, runtime, M3G module) |
 | `midp/` | MIDlet lifecycle |
 | `m3gbind/` | `javax.microedition.m3g` on the M3G module: wrappers under the GC, `Graphics3D`, `Loader` ([docs/M3G.md](../../docs/M3G.md)) |
 | `lcdui/` | lcdui on SDL2: window, loop, keys, Graphics, Image, Font, HD images ([docs/LCDUI.md](../../docs/LCDUI.md)) |
 | `media/` | MMAPI: MIDI file reader, sequencer, TinySoundFont, mixer, SDL2 audio, `Manager`/`Player` ([docs/AUDIO.md](../../docs/AUDIO.md)) |
 | `rms/` | `RecordStore` in files of a per-user folder, atomic save ([docs/RMS.md](../../docs/RMS.md)) |
 | `device/` | `com.nokia.mid.ui.DeviceControl`: vibration (no-op, one attach point) and lights |
-| `m3g/` | M3G (JSR-184): file loader, software renderer on SDL2, HD textures; not yet bound to the Java classes ([docs/M3G.md](../../docs/M3G.md)) |
+| `m3g/` | M3G (JSR-184): file loader, software renderer on SDL2, HD textures ([docs/M3G.md](../../docs/M3G.md)) |
+| `icon/` | the JAR icon enlarged for the window and the `.ico` of the executable (used by `j2icon`) |
 
 `j2me.h` is the single header included by the generated code. The build produces the static libraries `j2me_rt` and, with SDL2, `j2me_midp`.

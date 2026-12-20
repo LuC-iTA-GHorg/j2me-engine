@@ -39,9 +39,6 @@ SMF bytes --smf.c--> SmfSong (events in µs) --seq.c--> Seq --synth_tsf.c--> Tin
 | `media_font.c` | finds and loads the SoundFont |
 | `media_manager.c`, `media_player.c`, `media_events.c` | the Java classes, the state machine and the delivery of events |
 
-The sequencer and the channel set-up follow the approach of the author's own 7thlevel-engine (same structure,
-TinySoundFont plus a General MIDI SoundFont).
-
 ### Threads
 
 SDL calls the mixer from its own audio thread. The game runs on its cooperative thread. They meet at one
@@ -68,9 +65,8 @@ The synthesizer needs a General MIDI SoundFont (a `.sf2` file). It is **not** pa
 | SHA-256 | `9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe` |
 | License | GeneralUser GS License v2.0 (free to use, also in commercial software; the license text must stay with redistributed copies) |
 
-`tools\setup_tools.bat build` (also run by `build.bat` when a file is missing) downloads it after asking, checks the SHA-256 and stores it as
-`tools/soundfont/GeneralUser-GS.sf2`
-(`/tools/soundfont/*.sf2` is git-ignored).
+`tools\setup_tools.bat build` (also run by `build.bat` when a file is missing) downloads it after asking, checks the
+SHA-256 and stores it as `tools/soundfont/GeneralUser-GS.sf2` (git-ignored).
 
 **Lookup order** (`media_font.c`), first file that loads wins:
 
@@ -80,7 +76,7 @@ The synthesizer needs a General MIDI SoundFont (a `.sf2` file). It is **not** pa
    relative to the current folder, the folder of the program, its parent and its grandparent.
 
 `build.bat` copies the SoundFont from `J2ME_TOOLS\soundfont` next to the game's `.exe`, so a game built with tools kept
-outside the engine folder still finds it (before 2026-12-18 it stayed silent there: no file on any searched path).
+outside the engine folder still finds it.
 
 If none loads, the music is silent but keeps time (one line on `stderr`). Setting `J2ME_MEDIA_TRACE` prints
 one line per player event (`start`, `started`, `stopped`, `endOfMedia`, `closed`) and says whether the
@@ -88,11 +84,10 @@ SoundFont was loaded.
 
 ### TinySoundFont
 
-`port/third_party/tsf.h` is a single-header library (MIT) compiled unmodified by `src/media/tsf_impl.c`. It
-is not committed: its size breaks the module-length rule. [port/third_party/README.md](../port/third_party/README.md)
-has the exact version, URL and SHA-256; `tools\setup_tools.bat build` downloads it (hash checked) into `port/third_party/`. Without it CMake prints
-`third_party/tsf.h not found: silent
-synthesizer` and builds `synth_none.c`.
+`port/third_party/tsf.h` (MIT) is compiled unmodified by `src/media/tsf_impl.c`. It is not committed:
+`tools\setup_tools.bat build` downloads it (version, URL and SHA-256 in
+[port/third_party/README.md](../port/third_party/README.md)). Without it CMake prints a warning and builds
+`synth_none.c` (silent synthesizer).
 
 ## 4. Events on the game thread
 
@@ -134,7 +129,3 @@ the listeners one by one. A listener may call `start()`, `stop()` or `close()` o
   file built in the test through `Manager`, states, exceptions, `setLoopCount`, `endOfMedia` on the game thread,
   restart from the listener, `VolumeControl`. `RmsTest`: records, exceptions, a game-style save, and a second
   process that reads what the first one wrote.
-- The game: with a translated Tower Bloxx run with `--hidden 1`, the menu music starts with the SoundFont and
-  loops through `endOfMedia`; `settings` and `towermode` are written on exit; at the next start the language is
-  not asked again and `Vibration: [Off]` is read back from `settings`. The notes are in the private repository
-  (`research/audio/README.md`).

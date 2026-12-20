@@ -38,7 +38,7 @@ Triangles are transformed, clipped, culled and queued; `m3g_release_target` sort
   and replaced by the given transform; descendants use their own transforms; alpha factors multiply down the tree.
 * **Depth**: SDL has no depth buffer, so triangles are sorted back to front (painter's algorithm) per layer.
   Inside a layer opaque and blended triangles are sorted together by depth, as a depth buffer would show them (a blended
-  claw behind the front face of a block stays hidden; drawing blended triangles last put it in front, Tower Bloxx).
+  part behind an opaque face stays hidden).
 * **Clipping**: Sutherland-Hodgman against the six clip planes (the near plane included). A crossing edge is always
   interpolated from its inside vertex, so two triangles sharing it get the same point and no crack opens between them.
 * **Culling**: back, front or none, from `PolygonMode`; triangle strips alternate their winding.
@@ -72,7 +72,7 @@ Triangles are transformed, clipped, culled and queued; `m3g_release_target` sort
 
 The files are used only when the bound target has `scale >= 2`. A texture without a file is enlarged at run time with
 Scale2x (AdvMAME2x, edges replicated), which gives byte-identical results to the files produced by the same algorithm.
-The folder comes from the user's settings (`settings/hd-path.txt` in the tool), never from the code.
+The folder is the lcdui option `--hd` in a game (`settings/hd-path.txt` in `m3gview`), never a path in the code.
 
 ## API summary
 
@@ -128,9 +128,8 @@ keeps the bound `Graphics` and the current `Camera`.
 
 **Not provided** (the target game does not use them): `Image2D` as a render target, `setViewport`, lights, picking,
 animation, the getters and setters not listed above, `Loader.load(byte[], int)`. `MorphingMesh` and `SkinnedMesh` are
-read as nodes only, so they have no submeshes here. `bindTarget` uses the clip of the `Graphics` as viewport (the module
-design above); the javadoc text was not at hand to confirm it, and for the target game, whose clip is the whole screen,
-the two readings give the same frame.
+read as nodes only, so they have no submeshes here. `bindTarget` uses the clip of the `Graphics` as viewport; for the target game,
+whose clip is the whole screen, this is the same as a full-surface viewport.
 
 ## Files
 

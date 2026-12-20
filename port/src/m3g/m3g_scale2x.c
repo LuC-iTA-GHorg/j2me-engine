@@ -3,7 +3,7 @@
  *
  * Source: the Scale2x algorithm (Andrea Mazzoleni, AdvanceMAME): each pixel becomes 2x2 pixels, copying a
  * neighbor when two perpendicular neighbors agree and differ from the opposite ones. Edges repeat the border pixel.
- * Status: certain (output is identical to the Scale2x files of the user's HD folder, see research/m3g).
+ * Status: certain (output checked byte for byte against reference Scale2x files).
  */
 #include <string.h>
 

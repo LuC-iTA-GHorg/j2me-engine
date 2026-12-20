@@ -76,7 +76,7 @@ The run-time options of a built program are `--jar <path>` (the JAR to read reso
 3. **Analyse.** `flow.c` runs a worklist over the bytecode and computes, for every instruction, the depth and
    the type of each stack word (`I`, `J`, `F`, `D`, `A`, or `T` where two paths disagree and the value is
    dead). Exception handlers start with one reference on the stack. `jsr`/`ret` are rejected (javac has not
-   emitted them since Java 6, and the game has none).
+   emitted them since Java 6, and the games ported so far have none).
 4. **Emit.** Each stack word and each local gets a C variable of a fixed type, so every bytecode becomes one or
    two C statements with no virtual stack at run time. `optable.c` holds a C template for the simple opcodes;
    `emit_ops.c`, `emit_obj.c` and `emit_method.c` handle constants, fields, calls, objects, switches and
@@ -364,7 +364,7 @@ MMAPI ([AUDIO.md](AUDIO.md)), RMS and DeviceControl ([RMS.md](RMS.md)) are real,
 | `jsr`/`ret`, `invokedynamic`, `StringBuilder` | not supported (rejected or missing at link time) |
 | threads | cooperative, see section 9 |
 | screen size | `--screen WxH`, default 240×320 ([LCDUI.md](LCDUI.md), section 2) |
-| `float`/`double` to text (`String.valueOf(float)`, `append(F)`) | not provided: the game does not use it |
+| `float`/`double` to text (`String.valueOf(float)`, `append(F)`) | not provided: no game ported so far uses it |
 | reflection | only `getClass().getName()`, `Class.forName` is absent |
 | sound | MIDI only, no `Long` in event data, no tone or WAV players ([AUDIO.md](AUDIO.md), section 6) |
 | record stores | no `RecordEnumeration` and its helpers; 4 MiB of data per store |

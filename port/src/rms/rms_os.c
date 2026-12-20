@@ -3,7 +3,7 @@
  * UTF-8 names, an atomic replace, a flush to disk and a directory listing. The only module of the RMS code
  * that knows about Windows. On Windows files are opened sharing read, write and delete, so that a reader never
  * makes another process's delete or replace fail, and a call that meets a passing lock (another process, an
- * antivirus scan) tries again for up to a second (research/rms-bad in the dev repository). Reliability: certain.
+ * antivirus scan) tries again for up to a second. Reliability: certain.
  */
 #include "rms.h"
 

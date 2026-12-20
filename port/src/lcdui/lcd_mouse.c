@@ -4,10 +4,10 @@
  *   left click, bottom middle or anywhere above the soft key strip -> select (-5, FIRE): drops the block, confirms
  *   left click in the strip, left third  -> left soft key (-6)        right click -> right soft key (-7)
  *   left click in the strip, right third -> right soft key (-7)       wheel up / down -> up / down arrow (-1 / -2)
- * The strip is the band at the bottom where the game draws the soft key labels (class_12.method_208: a bold small
+ * The strip is the band at the bottom where the game draws the soft key labels (in Tower Bloxx: a bold small
  * font of height + 6 pixels, label at the left corner and at the right corner). Press and release are real: the key is
  * pressed when the button goes down and released when it goes up, whatever the position of the release.
- * Reliability: certain for the key codes and the strip (decompiled class_12); the mapping itself is own design.
+ * Reliability: certain for the key codes and the strip (measured on Tower Bloxx); the mapping itself is own design.
  */
 #include "lcdui.h"
 
