@@ -15,8 +15,6 @@
 #define M(n, d, f) {n, d, (RtFn)f}
 #define GCV(o) ((struct javax_microedition_lcdui_game_GameCanvas *)(o))
 
-jref javax_microedition_lcdui_Image_createImage__II(jint w, jint h);
-
 void javax_microedition_lcdui_game_GameCanvas__init__Z(jref self, jint suppress)
 {
 	RT_NATIVE_FRAME(F, r, 1, "GameCanvas.<init>");

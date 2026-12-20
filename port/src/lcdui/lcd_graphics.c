@@ -9,7 +9,6 @@
 #define GR LCD_GR
 #define M(n, d, f) {n, d, (RtFn)f}
 
-enum { HCENTER = 1, VCENTER = 2, LEFT = 4, RIGHT = 8, TOP = 16, BOTTOM = 32, BASELINE = 64 };
 
 jref lcd_graphics_new(LcdSurface *target, jref owner)
 {
@@ -131,21 +130,31 @@ void javax_microedition_lcdui_Graphics_drawRect__IIII(jref g, jint x, jint y, ji
 	javax_microedition_lcdui_Graphics_drawLine__IIII(g, x + w, y + 1, x + w, y + h - 1);
 }
 
+int lcd_anchor_parts(jint anchor, int middle, int *hz, int *vt)
+{
+	int vmask = LCD_TOP | LCD_BOTTOM | middle;
+	*hz = anchor & LCD_HMASK;
+	*vt = anchor & vmask;
+	if (anchor == 0)
+		return 0;
+	if ((anchor & ~(LCD_HMASK | vmask)) || !*hz || !*vt || (*hz & (*hz - 1)) || (*vt & (*vt - 1)))
+		return -1;
+	return 0;
+}
+
 /* Moves (x, y) from the anchor point to the top left corner of a w x h box; -1 if the anchor is not valid. */
 int lcd_anchor_box(jint anchor, int w, int h, jint *x, jint *y)
 {
-	int hz = anchor & (LEFT | RIGHT | HCENTER), vt = anchor & (TOP | BOTTOM | VCENTER);
-	if (anchor == 0)
-		return 0;
-	if (anchor & ~(LEFT | RIGHT | HCENTER | TOP | BOTTOM | VCENTER) || (hz & (hz - 1)) || (vt & (vt - 1)) || !hz || !vt)
+	int hz, vt;
+	if (lcd_anchor_parts(anchor, LCD_VCENTER, &hz, &vt) != 0)
 		return -1;
-	if (hz == HCENTER)
+	if (hz == LCD_HCENTER)
 		*x -= w / 2;
-	else if (hz == RIGHT)
+	else if (hz == LCD_RIGHT)
 		*x -= w;
-	if (vt == VCENTER)
+	if (vt == LCD_VCENTER)
 		*y -= h / 2;
-	else if (vt == BOTTOM)
+	else if (vt == LCD_BOTTOM)
 		*y -= h;
 	return 0;
 }
