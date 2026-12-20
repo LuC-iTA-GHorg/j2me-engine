@@ -10,38 +10,12 @@
  */
 #include "rms.h"
 #include "jio.h"
+#include "../jar/manifest.h"
 
 #include <stdlib.h>
 #include <string.h>
 
 static char suite_dir[1100];
-
-/* Value of a "Key: value" line of the manifest, copied into out (trimmed); returns 1 if found. */
-static int manifest_value(const char *text, size_t len, const char *key, char *out, size_t n)
-{
-	size_t klen = strlen(key);
-	for (size_t i = 0; i < len;) {
-		size_t end = i;
-		while (end < len && text[end] != '\n' && text[end] != '\r')
-			end++;
-		if (end - i > klen + 1 && strncmp(text + i, key, klen) == 0 && text[i + klen] == ':') {
-			size_t a = i + klen + 1, b = end;
-			while (a < b && text[a] == ' ')
-				a++;
-			while (b > a && text[b - 1] == ' ')
-				b--;
-			if (b - a >= n)
-				b = a + n - 1;
-			memcpy(out, text + a, b - a);
-			out[b - a] = 0;
-			return 1;
-		}
-		while (end < len && (text[end] == '\n' || text[end] == '\r'))
-			end++;
-		i = end;
-	}
-	return 0;
-}
 
 /* Keeps letters, digits and . - _ ( ) , space; anything else (path separators, control characters) becomes _. */
 static void sanitize(char *s)
