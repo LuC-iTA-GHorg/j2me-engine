@@ -40,8 +40,6 @@ ClassFile *prog_field_owner(const Program *p, const char *cls, const char *name,
 /* Method resolution for invokestatic / invokespecial: the translated class that declares the method
  * with code, or NULL when the walk reaches a system class (then *ext_cls gets that class name). */
 ClassFile *prog_method_owner(const Program *p, const char *cls, const char *name, const char *desc, const char **ext_cls);
-/* First system class at or above cls (cls itself when it is a system class). */
-const char *prog_system_base(const Program *p, const char *cls);
 
 /* Is the method declared (with or without code) by cls, its superclasses or its interfaces among the
  * translated classes? */

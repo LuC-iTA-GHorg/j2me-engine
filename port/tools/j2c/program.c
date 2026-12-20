@@ -106,14 +106,6 @@ ClassFile *prog_method_owner(const Program *p, const char *cls, const char *name
 	}
 }
 
-const char *prog_system_base(const Program *p, const char *cls)
-{
-	const ClassFile *c;
-	while ((c = prog_find(p, cls)) != NULL && c->super)
-		cls = c->super;
-	return cls;
-}
-
 static int cmp_ext(const void *a, const void *b)
 {
 	const ExtRef *x = a, *y = b;
