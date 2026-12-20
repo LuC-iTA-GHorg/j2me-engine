@@ -1,6 +1,6 @@
 <#
-run-native-tests.ps1 - tests of the media and RMS modules that need no Java: the MIDI file reader, the sequencer
-and mixer (silent timing), the record store and its file format. Also builds midirender (MIDI to WAV).
+run-native-tests.ps1 - tests of the media, M3G and RMS modules that need no Java: the MIDI file reader, the sequencer
+and mixer (silent timing), the M3G loader checks, the record store and its file format. Also builds midirender (MIDI to WAV).
 
   powershell -ExecutionPolicy Bypass -File port\tests\run-native-tests.ps1 [-Cmake <cmake.exe>] [-Work <folder>]
 
@@ -27,7 +27,7 @@ if ((Invoke-Quiet $cm @("--build", $build, "--config", "Release") "$log.build") 
 $warnings = (Select-String -Path "$log.build" -Pattern "warning C\d+|error C\d+|warning:|error:" | Measure-Object).Count
 
 $failed = 0
-foreach ($t in @("smf_test", "seq_test")) {
+foreach ($t in @("smf_test", "seq_test", "m3g_test")) {
     $exe = (Get-ChildItem -Recurse -Filter "$t.exe" $build | Select-Object -First 1).FullName
     $out = Join-Path $Work "$t.txt"
     $rc = Invoke-Quiet $exe @() $out
