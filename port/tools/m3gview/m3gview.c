@@ -20,21 +20,30 @@
 
 #include "m3gview.h"
 #include "settings.h"
-#include "zipjar.h"
+#include "zip.h"
 
 static uint8_t *read_game_file(const char *settings, char *hd, size_t hdsz, int *has_hd, size_t *size)
 {
-    char jar[1024], err[256];
-    uint8_t *data;
+    char jar[1024];
+    uint8_t *data = NULL;
+    Zip z;
+    int i;
     if (settings_read(settings, "jar-path", jar, sizeof jar) != 0) {
         fprintf(stderr, "m3gview: no jar-path.txt in %s\n", settings);
         return NULL;
     }
     *has_hd = settings_read(settings, "hd-path", hd, hdsz) == 0;
-    data = zipjar_read(jar, "45", size, err, sizeof err);
-    if (!data) {
-        fprintf(stderr, "m3gview: %s\n", err);
+    if (zip_open(&z, jar) != 0) {
+        return NULL;
     }
+    i = zip_find(&z, "45");
+    if (i >= 0) {
+        data = zip_extract(&z, i, size);
+    }
+    if (!data) {
+        fprintf(stderr, "m3gview: cannot read the entry 45 of %s\n", jar);
+    }
+    zip_close(&z);
     return data;
 }
 
