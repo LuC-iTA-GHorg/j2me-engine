@@ -30,7 +30,7 @@ void prog_add_ext(Program *p, int kind, const char *cls, const char *name, const
 	}
 	if (p->next == p->capext) {
 		p->capext = p->capext ? p->capext * 2 : 64;
-		p->ext = realloc(p->ext, (size_t)p->capext * sizeof(ExtRef));
+		p->ext = xrealloc(p->ext, (size_t)p->capext * sizeof(ExtRef));
 	}
 	ExtRef *e = &p->ext[p->next++];
 	e->kind = kind;
@@ -46,7 +46,7 @@ int prog_lit(Program *p, const char *utf8)
 			return i;
 	if (p->nlits == p->caplits) {
 		p->caplits = p->caplits ? p->caplits * 2 : 64;
-		p->lits = realloc(p->lits, (size_t)p->caplits * sizeof(char *));
+		p->lits = xrealloc(p->lits, (size_t)p->caplits * sizeof(char *));
 	}
 	p->lits[p->nlits] = utf8;
 	return p->nlits++;

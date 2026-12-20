@@ -19,7 +19,10 @@ void buf_free(Buf *b);
 
 char *xstrdup(const char *s);
 char *fmt(const char *f, ...);
+char *vfmt(const char *f, va_list ap);
+/* Allocation that never returns NULL: out of memory ends j2c with a message. */
 void *xcalloc(size_t n, size_t size);
+void *xrealloc(void *p, size_t size);
 
 /* Java internal name / member name -> C identifier part ('/' -> '_', '_' -> '_1', ';' -> '_2', '[' -> '_3',
  * '$' -> '_4', other characters -> '_0xxxx'); "<init>" -> "_init", "<clinit>" -> "_clinit". */

@@ -80,12 +80,7 @@ void emit_line(Emit *e, const char *f, ...)
 {
 	va_list ap;
 	va_start(ap, f);
-	char *s;
-	int n = vsnprintf(NULL, 0, f, ap);
-	va_end(ap);
-	s = malloc((size_t)n + 1);
-	va_start(ap, f);
-	vsnprintf(s, (size_t)n + 1, f, ap);
+	char *s = vfmt(f, ap);
 	va_end(ap);
 	uint8_t op = e->m->code[e->pc];
 	buf_printf(e->out, "\t%s /* %u: %s */\n", s, e->pc, op_info[op].name);

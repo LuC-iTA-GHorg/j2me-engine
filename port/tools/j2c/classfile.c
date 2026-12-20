@@ -4,6 +4,7 @@
  * Unknown attributes (StackMapTable, LineNumberTable, ...) are skipped: the translator does its own flow analysis.
  */
 #include "classfile.h"
+#include "util.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -53,7 +54,7 @@ static void parse_cp_entry(Reader *r, CpEntry *e)
 			r->bad = 1;
 			return;
 		}
-		e->utf8 = malloc((size_t)e->utf8_len + 1);
+		e->utf8 = xcalloc((size_t)e->utf8_len + 1, 1);
 		memcpy(e->utf8, r->d + r->pos, e->utf8_len);
 		e->utf8[e->utf8_len] = 0;
 		r->pos += e->utf8_len;
@@ -86,7 +87,7 @@ static void parse_cp_entry(Reader *r, CpEntry *e)
 static void parse_cp(Reader *r, ClassFile *c)
 {
 	c->cp_count = (int)u2(r);
-	c->cp = calloc((size_t)c->cp_count + 1, sizeof(CpEntry));
+	c->cp = xcalloc((size_t)c->cp_count + 1, sizeof(CpEntry));
 	for (int i = 1; i < c->cp_count && !r->bad; i++) {
 		c->cp[i].tag = (uint8_t)u1(r);
 		parse_cp_entry(r, &c->cp[i]);
@@ -126,7 +127,7 @@ static void parse_code(Reader *r, Method *m)
 	m->code = r->d + r->pos;
 	skip(r, m->code_len);
 	m->nexc = (int)u2(r);
-	m->exc = calloc((size_t)m->nexc + 1, sizeof(ExcEntry));
+	m->exc = xcalloc((size_t)m->nexc + 1, sizeof(ExcEntry));
 	for (int i = 0; i < m->nexc; i++) {
 		m->exc[i].start = (uint16_t)u2(r);
 		m->exc[i].end = (uint16_t)u2(r);
@@ -161,7 +162,7 @@ static void parse_member_attrs(Reader *r, const ClassFile *c, Method *m, Field *
 static void parse_members(Reader *r, ClassFile *c)
 {
 	c->nfields = (int)u2(r);
-	c->fields = calloc((size_t)c->nfields + 1, sizeof(Field));
+	c->fields = xcalloc((size_t)c->nfields + 1, sizeof(Field));
 	for (int i = 0; i < c->nfields && !r->bad; i++) {
 		Field *f = &c->fields[i];
 		f->flags = (uint16_t)u2(r);
@@ -170,7 +171,7 @@ static void parse_members(Reader *r, ClassFile *c)
 		parse_member_attrs(r, c, NULL, f);
 	}
 	c->nmethods = (int)u2(r);
-	c->methods = calloc((size_t)c->nmethods + 1, sizeof(Method));
+	c->methods = xcalloc((size_t)c->nmethods + 1, sizeof(Method));
 	for (int i = 0; i < c->nmethods && !r->bad; i++) {
 		Method *m = &c->methods[i];
 		m->flags = (uint16_t)u2(r);
@@ -196,7 +197,7 @@ int class_parse(ClassFile *c, uint8_t *data, size_t size, const char *what)
 	int super = (int)u2(&r);
 	c->super = super ? cp_class_name(c, super) : NULL;
 	c->nifaces = (int)u2(&r);
-	c->ifaces = calloc((size_t)c->nifaces + 1, sizeof(char *));
+	c->ifaces = xcalloc((size_t)c->nifaces + 1, sizeof(char *));
 	for (int i = 0; i < c->nifaces; i++)
 		c->ifaces[i] = cp_class_name(c, (int)u2(&r));
 	parse_members(&r, c);

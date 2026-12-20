@@ -163,7 +163,7 @@ static int merge(Flow *f, uint32_t pc, const char *t, int d)
 {
 	if (f->depth[pc] < 0) {
 		f->depth[pc] = (int16_t)d;
-		f->types[pc] = malloc((size_t)d + 1);
+		f->types[pc] = xcalloc((size_t)d + 1, 1);
 		memcpy(f->types[pc], t, (size_t)d);
 		return 1;
 	}
@@ -272,14 +272,14 @@ static int visit(const ClassFile *c, const Method *m, Flow *f, uint32_t pc, uint
 int flow_analyze(const ClassFile *c, const Method *m, Flow *f)
 {
 	f->len = m->code_len;
-	f->depth = malloc(sizeof(int16_t) * m->code_len);
-	f->types = calloc(m->code_len, sizeof(char *));
-	f->target = calloc(m->code_len, 1);
+	f->depth = xcalloc(m->code_len, sizeof(int16_t));
+	f->types = xcalloc(m->code_len, sizeof(char *));
+	f->target = xcalloc(m->code_len, 1);
 	for (uint32_t i = 0; i < m->code_len; i++)
 		f->depth[i] = -1;
 	/* every visit can queue at most one entry per successor and handler: the worklist grows before it */
 	size_t cap = (size_t)m->code_len * 4 + 1024;
-	uint32_t *work = malloc(cap * sizeof(uint32_t));
+	uint32_t *work = xcalloc(cap, sizeof(uint32_t));
 	int nwork = 0;
 	merge(f, 0, "", 0);
 	work[nwork++] = 0;
@@ -287,7 +287,7 @@ int flow_analyze(const ClassFile *c, const Method *m, Flow *f)
 		uint32_t pc = work[--nwork];
 		while ((size_t)nwork + max_successors(m->code, pc) + (size_t)m->nexc > cap) {
 			cap *= 2;
-			work = realloc(work, cap * sizeof(uint32_t));
+			work = xrealloc(work, cap * sizeof(uint32_t));
 		}
 		if (visit(c, m, f, pc, work, &nwork) < 0) {
 			fprintf(stderr, "j2c: %s.%s%s: unsupported or inconsistent bytecode at pc %u (%s)\n", c->name, m->name, m->desc, pc,

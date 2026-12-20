@@ -22,6 +22,11 @@ void *xcalloc(size_t n, size_t size)
 	return check(calloc(n ? n : 1, size));
 }
 
+void *xrealloc(void *p, size_t size)
+{
+	return check(realloc(p, size ? size : 1));
+}
+
 char *xstrdup(const char *s)
 {
 	size_t n = strlen(s) + 1;
@@ -66,15 +71,22 @@ void buf_free(Buf *b)
 	memset(b, 0, sizeof(*b));
 }
 
+char *vfmt(const char *f, va_list ap)
+{
+	va_list again;
+	va_copy(again, ap);
+	int n = vsnprintf(NULL, 0, f, ap);
+	char *s = check(malloc((size_t)n + 1));
+	vsnprintf(s, (size_t)n + 1, f, again);
+	va_end(again);
+	return s;
+}
+
 char *fmt(const char *f, ...)
 {
 	va_list ap;
 	va_start(ap, f);
-	int n = vsnprintf(NULL, 0, f, ap);
-	va_end(ap);
-	char *s = check(malloc((size_t)n + 1));
-	va_start(ap, f);
-	vsnprintf(s, (size_t)n + 1, f, ap);
+	char *s = vfmt(f, ap);
 	va_end(ap);
 	return s;
 }
