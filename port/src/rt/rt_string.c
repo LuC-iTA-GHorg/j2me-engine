@@ -77,8 +77,9 @@ char *rt_string_to_utf8_n(jref s, size_t *size)
 {
 	if (!s) {
 		char *r = malloc(5);
-		if (r)
-			memcpy(r, "null", 5);
+		if (!r)
+			rt_fatal("out of memory (string)");
+		memcpy(r, "null", 5);
 		*size = 4;
 		return r;
 	}

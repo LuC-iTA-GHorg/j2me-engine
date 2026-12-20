@@ -183,8 +183,12 @@ uint8_t *jio_read_all(jref in, size_t *size)
 	size_t n = 0, cap = 4096;
 	uint8_t *buf = malloc(cap);
 	for (jint b; buf && (b = jio_read_byte(in)) >= 0 && !rt_exc;) {
-		if (n == cap)
-			buf = realloc(buf, cap *= 2);
+		if (n == cap) {
+			uint8_t *grown = realloc(buf, cap *= 2);
+			if (!grown)
+				free(buf); /* NULL below: the caller treats it as unreadable */
+			buf = grown;
+		}
 		if (buf)
 			buf[n++] = (uint8_t)b;
 	}

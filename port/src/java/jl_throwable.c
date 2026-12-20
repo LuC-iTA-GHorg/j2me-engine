@@ -52,6 +52,8 @@ jref java_lang_Throwable_toString__(jref self)
 	char *n = rt_class_dotted_name(self->cls), *m = TH(self)->message ? rt_string_to_utf8(TH(self)->message) : NULL;
 	size_t len = strlen(n) + (m ? strlen(m) : 0) + 4;
 	char *buf = malloc(len);
+	if (!buf)
+		rt_fatal("out of memory (Throwable.toString)");
 	snprintf(buf, len, m ? "%s: %s" : "%s", n, m);
 	jref s = rt_string_from_utf8(buf);
 	free(buf);

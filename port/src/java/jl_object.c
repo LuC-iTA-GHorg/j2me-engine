@@ -127,6 +127,8 @@ jref java_lang_Class_toString__(jref self)
 	char *n = rt_class_dotted_name(c->of);
 	size_t len = strlen(n) + 12;
 	char *buf = malloc(len);
+	if (!buf)
+		rt_fatal("out of memory (Class.toString)");
 	snprintf(buf, len, "%s%s", (c->of->flags & RT_ACC_INTERFACE) ? "interface " : "class ", n);
 	jref s = rt_string_from_utf8(buf);
 	free(buf);
