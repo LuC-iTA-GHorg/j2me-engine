@@ -15,7 +15,7 @@ rem                 executable; the name, vendor, version and icon of the game c
 rem   J2ME_TOOLS    folder with w64devkit and SDL2 (default: tools\ of the engine)
 rem A game build translates GAME_JAR into build\gen with j2c, compiles it with the engine into
 rem build\GAME_NAME.exe (on Windows with the icon of the JAR enlarged and version information, see port\tools\j2icon)
-rem and copies SDL2.dll, the JAR and the SoundFont (if in J2ME_TOOLS\soundfont) next to it. The generated C is never committed.
+rem and copies SDL2.dll (CMake, port\cmake\j2me.cmake), the JAR and the SoundFont (if in J2ME_TOOLS\soundfont) next to it. The generated C is never committed.
 setlocal EnableDelayedExpansion
 set "ENGINE=%~dp0"
 set "ENGINE=%ENGINE:~0,-1%"
@@ -125,7 +125,6 @@ set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_VERSION=%GAME_VERSION%" "-DGAME_COPYRIGHT=%G
 call :cmake_build "%PORT%\cmake\game" "%OUT%\game" game || exit /b 1
 if not exist "%OUT%\%GAME_NAME%.exe" ( echo %GAME_NAME%.exe was not produced & exit /b 1 )
 for %%J in ("%GAME_JAR%") do if /i not "%%~dpJ"=="%OUT%\" copy /y "%GAME_JAR%" "%OUT%\" >nul
-if not exist "%OUT%\SDL2.dll" if exist "%SDL2_DIR%\bin\SDL2.dll" copy /y "%SDL2_DIR%\bin\SDL2.dll" "%OUT%\" >nul
 if exist "%J2ME_TOOLS%\soundfont\GeneralUser-GS.sf2" copy /y "%J2ME_TOOLS%\soundfont\GeneralUser-GS.sf2" "%OUT%\" >nul
 exit /b 0
 
