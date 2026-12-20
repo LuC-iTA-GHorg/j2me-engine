@@ -79,6 +79,10 @@ void java_io_OutputStream_write___3BII(jref self, jref arr, jint off, jint n)
 {
 	if (rt_nchk(arr))
 		return;
+	if (off < 0 || n < 0 || off > RT_ALEN(arr) - n) {
+		rt_throw_new(&java_lang_IndexOutOfBoundsException__class, NULL);
+		return;
+	}
 	for (jint i = 0; i < n && !rt_exc; i++)
 		jio_write_byte(self, RT_ADATA(arr, uint8_t)[off + i]);
 }

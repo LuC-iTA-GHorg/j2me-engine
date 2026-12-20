@@ -49,6 +49,13 @@ public class TestStreams {
     }
 
     static void badRanges() throws IOException {
+        DataOutputStream out = new DataOutputStream(new ByteArrayOutputStream());
+        try {
+            out.write(new byte[4], 2, 10);
+            System.out.println("written");
+        } catch (IndexOutOfBoundsException e) {
+            System.out.println("IOOBE write");
+        }
         try {
             new ByteArrayInputStream(new byte[4]).read(new byte[4], -1, 2);
         } catch (IndexOutOfBoundsException e) {
