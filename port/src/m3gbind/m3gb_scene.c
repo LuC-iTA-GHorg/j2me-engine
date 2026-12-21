@@ -74,6 +74,8 @@ static void app_material(jref self, jref material)
 const RtMethod m3gb_appearance_methods[] = {
 	M("getTexture", "(I)Ljavax/microedition/m3g/Texture2D;", app_texture),
 	M("setMaterial", "(Ljavax/microedition/m3g/Material;)V", app_material),
+	M("getCompositingMode", "()Ljavax/microedition/m3g/CompositingMode;", m3gb_app_get_compositing),
+	M("setCompositingMode", "(Ljavax/microedition/m3g/CompositingMode;)V", m3gb_app_set_compositing),
 };
 _Static_assert(sizeof(m3gb_appearance_methods) / sizeof(m3gb_appearance_methods[0]) == M3GB_N_APPEARANCE, "method count");
 

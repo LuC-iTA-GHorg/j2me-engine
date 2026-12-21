@@ -97,8 +97,8 @@ m3g_release_target(r);                                /* sorts and draws */
 
 Java binding map: `Loader.load` -> `m3g_load`; `Object3D.find` -> `m3g_find`; `Graphics3D.bindTarget/releaseTarget` ->
 `m3g_bind_target/m3g_release_target`; `setCamera` -> `m3g_set_camera`; `clear` -> `m3g_clear`; `render(Node, Transform)` ->
-`m3g_render`; `Camera.setPerspective` -> `m3g_camera_set_perspective`; `Appearance.setMaterial`, `Texture2D.setBlending`,
-`Texture2D.setWrapping` -> the three setters of `m3g.h`.
+`m3g_render`; `Camera.setPerspective` -> `m3g_camera_set_perspective`; `Appearance.setMaterial`, `setCompositingMode`,
+`Texture2D.setBlending`, `setWrapping` -> the setters of `m3g.h`.
 
 ## Java binding (`port/src/m3gbind/`)
 
@@ -112,6 +112,8 @@ top of this module. Provided: every member that `j2c --list-externals` reports f
 | `Object3D.find`, `getUserID` | `m3g_find`, `user_id` |
 | `Mesh.getSubmeshCount`, `getAppearance` | `nsub`, `sub[i].appearance` (`IndexOutOfBoundsException` outside 0..n-1) |
 | `Appearance.getTexture`, `setMaterial` | `tex[i]`, `m3g_appearance_set_material` |
+| `Appearance.getCompositingMode`, `setCompositingMode` | `compositing`, `m3g_appearance_set_compositing`; the object set is kept in `link_cm` |
+| `CompositingMode()`, `set/getBlending`, `set/getAlphaThreshold`, `setDepthTest/WriteEnable` | `m3g_compositing_create`; see below |
 | `Texture2D.setBlending`, `setWrapping` | the setters of `m3g.h`; values outside the constants: `IllegalArgumentException` |
 | `Camera()`, `setPerspective`, `getProjection` | `m3g_camera_create`, `_set_perspective`, `m3g_camera_projection`; returns the type |
 | `Background()`, `setColorClearEnable`, `setDepthClearEnable` | `m3g_background_create`, the two flags |
@@ -119,10 +121,14 @@ top of this module. Provided: every member that `j2c --list-externals` reports f
 | `Graphics3D` `bindTarget`, `clear`, `setCamera`, `render`, `releaseTarget` | lcdui surface ([LCDUI.md](LCDUI.md), §8), `m3g_*` calls |
 | `Graphics3D.resetLights` | nothing to do: lights are not provided |
 
-**Objects under the GC.** Every `Object3D` is a wrapper `{holder, link, obj}`. The objects of a loaded file belong to its
+`CompositingMode()` has the defaults of JSR-184 (REPLACE, threshold 0, depth test and write on). The threshold is stored as
+round(t * 255), the byte of the file format; blending outside ALPHA..REPLACE or a threshold outside [0, 1] throws
+`IllegalArgumentException`. The depth flags are only stored: the renderer has no depth buffer.
+
+**Objects under the GC.** Every `Object3D` is a wrapper `{holder, link, link_cm, obj}`. The objects of a loaded file belong to its
 `M3GFile`; a hidden holder object owns the file and an `Object3D[]` with one wrapper per object, made on first use, so a
 native object always gives the same Java object (`==`, `Hashtable` keys). Every wrapper points to its holder: the file is
-freed by the holder's finalizer when no wrapper of it is reachable. `Camera` and `Background` made with `new` own their
+freed by the holder's finalizer when no wrapper of it is reachable. `Camera`, `Background` and `CompositingMode` made with `new` own their
 native object and free it in the finalizer. `link` keeps alive an object set by the API (`setMaterial`); `Graphics3D`
 keeps the bound `Graphics` and the current `Camera`.
 

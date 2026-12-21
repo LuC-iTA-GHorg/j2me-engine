@@ -27,17 +27,20 @@ static void object3d_finalize(jref self)
 		m3g_camera_free((M3GCamera *)o);
 	else if (o->type == M3G_T_BACKGROUND)
 		m3g_background_free((M3GBackground *)o);
+	else if (o->type == M3G_T_COMPOSITING)
+		m3g_compositing_free((M3GCompositing *)o);
 }
 
 /* ---------------------------------------------------------------- hierarchy (JSR-184) */
 
 static const uint16_t object3d_refs[] = {
-	offsetof(struct javax_microedition_m3g_Object3D, holder), offsetof(struct javax_microedition_m3g_Object3D, link)};
+	offsetof(struct javax_microedition_m3g_Object3D, holder), offsetof(struct javax_microedition_m3g_Object3D, link),
+	offsetof(struct javax_microedition_m3g_Object3D, link_cm)};
 
 extern RtClass javax_microedition_m3g_IndexBuffer__class;
 
 M3GB_CLASS(javax_microedition_m3g_Object3D, P "Object3D", &java_lang_Object__class, O3D, m3gb_object3d_methods, M3GB_N_OBJECT3D,
-	object3d_refs, 2, object3d_finalize);
+	object3d_refs, 3, object3d_finalize);
 LEAF(javax_microedition_m3g_Transformable, P "Transformable", &javax_microedition_m3g_Object3D__class);
 LEAF(javax_microedition_m3g_Node, P "Node", &javax_microedition_m3g_Transformable__class);
 LEAF(javax_microedition_m3g_Group, P "Group", &javax_microedition_m3g_Node__class);
@@ -58,7 +61,8 @@ M3GB_CLASS(javax_microedition_m3g_Background, P "Background", &javax_microeditio
 	M3GB_N_BACKGROUND, NULL, 0, NULL);
 LEAF(javax_microedition_m3g_AnimationController, P "AnimationController", &javax_microedition_m3g_Object3D__class);
 LEAF(javax_microedition_m3g_AnimationTrack, P "AnimationTrack", &javax_microedition_m3g_Object3D__class);
-LEAF(javax_microedition_m3g_CompositingMode, P "CompositingMode", &javax_microedition_m3g_Object3D__class);
+M3GB_CLASS(javax_microedition_m3g_CompositingMode, P "CompositingMode", &javax_microedition_m3g_Object3D__class, O3D,
+	m3gb_compositing_methods, M3GB_N_COMPOSITING, NULL, 0, NULL);
 LEAF(javax_microedition_m3g_Fog, P "Fog", &javax_microedition_m3g_Object3D__class);
 LEAF(javax_microedition_m3g_Image2D, P "Image2D", &javax_microedition_m3g_Object3D__class);
 LEAF(javax_microedition_m3g_IndexBuffer, P "IndexBuffer", &javax_microedition_m3g_Object3D__class);

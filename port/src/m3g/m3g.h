@@ -38,9 +38,14 @@ void m3g_camera_set_perspective(M3GCamera *cam, float fovy_deg, float aspect, fl
 /* A new Background owned by the caller (Background()): transparent black, no image, BORDER modes, both clears on. */
 M3GBackground *m3g_background_create(void);
 void m3g_background_free(M3GBackground *bg);
+/* A new CompositingMode owned by the caller (CompositingMode()): REPLACE blending, alpha threshold 0, depth test, depth,
+ * colour and alpha write on, no depth offset (JSR-184 defaults). */
+M3GCompositing *m3g_compositing_create(void);
+void m3g_compositing_free(M3GCompositing *m);
 
-/* Setters used by the game on loaded objects (Appearance.setMaterial, Texture2D.setBlending / setWrapping). */
+/* Setters used by the game on loaded objects (Appearance.setMaterial / setCompositingMode, Texture2D.setBlending / setWrapping). */
 void m3g_appearance_set_material(M3GAppearance *a, M3GMaterial *m);
+void m3g_appearance_set_compositing(M3GAppearance *a, M3GCompositing *m);
 void m3g_texture_set_blending(M3GTexture2D *t, int func);
 void m3g_texture_set_wrapping(M3GTexture2D *t, int wrap_s, int wrap_t);
 

@@ -3,6 +3,7 @@
  * arrays have the same vertex count loads; one whose colours or texture coordinates have fewer vertices than the
  * positions is refused, as the API refuses it (JSR-184 VertexBuffer.setColors / setTexCoords:
  * IllegalArgumentException when the vertex count differs), because the renderer reads every array per position.
+ * Also the defaults of a CompositingMode made with new (m3g_compositing_create).
  */
 #include "check.h"
 #include "m3g.h"
@@ -104,10 +105,26 @@ static int load(int colours, int texcoords)
 	return rc;
 }
 
+/* CompositingMode(): the defaults of JSR-184 (REPLACE, threshold 0, depth test and write on). */
+static void compositing_defaults(void)
+{
+	M3GCompositing *c = m3g_compositing_create();
+	CHECK(c != NULL);
+	CHECK_EQ(c->o.type, M3G_T_COMPOSITING);
+	CHECK_EQ(c->blending, M3G_BLEND_REPLACE);
+	CHECK_EQ(c->alpha_threshold, 0);
+	CHECK_EQ(c->depth_test, 1);
+	CHECK_EQ(c->depth_write, 1);
+	CHECK_EQ(c->color_write, 1);
+	CHECK_EQ(c->alpha_write, 1);
+	m3g_compositing_free(c);
+}
+
 int main(void)
 {
 	CHECK_EQ(load(3, 3), 0);
 	CHECK_EQ(load(1, 3), -1);
 	CHECK_EQ(load(3, 2), -1);
+	compositing_defaults();
 	return checks_report("m3g_test");
 }
