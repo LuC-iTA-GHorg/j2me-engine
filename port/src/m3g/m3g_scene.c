@@ -226,6 +226,27 @@ void m3g_background_free(M3GBackground *bg)
     free(bg);
 }
 
+M3GCompositing *m3g_compositing_create(void)
+{
+    M3GCompositing *m = (M3GCompositing *)calloc(1, sizeof *m);
+    if (m) {
+        m->o.type = M3G_T_COMPOSITING;
+        m->depth_test = m->depth_write = m->color_write = m->alpha_write = 1;
+        m->blending = M3G_BLEND_REPLACE;
+    }
+    return m;
+}
+
+void m3g_compositing_free(M3GCompositing *m)
+{
+    free(m);
+}
+
+void m3g_appearance_set_compositing(M3GAppearance *a, M3GCompositing *m)
+{
+    a->compositing = m;
+}
+
 M3GImage2D *m3g_image_create(int format, int width, int height)
 {
     M3GImage2D *im = (M3GImage2D *)calloc(1, sizeof *im);

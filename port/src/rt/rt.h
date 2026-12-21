@@ -162,6 +162,9 @@ typedef struct {
 
 RtFn rt_lookup_site(jref obj, RtSite *site);
 RtFn rt_find_method(RtClass *cls, const char *name, const char *desc); /* NULL when absent */
+/* Function of an invokespecial of a runtime class (super.m() from a game class that extends it): the method of cls
+ * or of its superclasses, as JVM 6.5 invokespecial selects it; cached in site. Fatal error when absent. */
+RtFn rt_special_fn(RtClass *cls, RtSite *site);
 
 /* Function of the virtual method for receiver obj; NULL with a pending exception when obj is null. */
 static inline RtFn rt_vfn(jref obj, RtSite *site)

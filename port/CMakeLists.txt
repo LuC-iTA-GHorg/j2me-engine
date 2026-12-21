@@ -87,6 +87,7 @@ if(SDL2_FOUND)
     add_library(j2me_midp STATIC
         src/midp/midlet.c
         src/midp/midp_io.c
+        src/m3gbind/m3gb_compositing.c
         src/m3gbind/m3gb_object.c
         src/m3gbind/m3gb_scene.c
         src/m3gbind/m3gb_transform.c

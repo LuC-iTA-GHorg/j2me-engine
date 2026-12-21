@@ -70,8 +70,11 @@ The run-time options of a built program are `--jar <path>` (the JAR to read reso
 
 1. **Read.** `zip.c` lists the JAR and inflates each `.class`; `classfile.c` parses the constant pool, fields,
    methods, `Code` (with its exception table) and `ConstantValue`.
-2. **Resolve.** `program.c` keeps every class of the JAR. A reference to a member is resolved by walking the
-   superclasses inside the JAR; a member that is not found there belongs to a *system* class and is recorded
+2. **Resolve.** `program.c` keeps every class of the JAR except copies of `java/` and `javax/` (protected packages: a CLDC
+   device never loads them) and classes that no class reachable from the entry names (no reflection loads them: they
+   are unused parts of a repackager's adapter). A JAR copy of a vendor API (`com/nokia/...`, `com/motorola/...`) is kept,
+   as it ran on the phones the JAR was made for, under C names prefixed `j2c_jar_` that do not clash with the engine.
+   A reference to a member is resolved by walking the superclasses inside the JAR; a member that is not found there belongs to a *system* class and is recorded
    as an *external* (`--list-externals` prints them: that list, not memory, is what the runtime must provide).
 3. **Analyse.** `flow.c` runs a worklist over the bytecode and computes, for every instruction, the depth and
    the type of each stack word (`I`, `J`, `F`, `D`, `A`, or `T` where two paths disagree and the value is
@@ -230,7 +233,7 @@ the static initializer driver `init`.
   `init` (ConstantValue fields, then `<clinit>`). An exception in `<clinit>` marks the class failed and
   propagates. A class does not check itself, since it is already initialized when its code runs.
 - **Direct calls.** `invokestatic`, `invokespecial`, and `invokevirtual` of a private or final method or of
-  a method of a final class are plain C calls.
+  a method of a final class are plain C calls; `super.m()` into a runtime class is looked up once (`rt_special_fn`).
 - **Virtual and interface calls** go through a call site with a monomorphic inline cache:
 
 ```c

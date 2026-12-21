@@ -167,3 +167,15 @@ RtFn rt_lookup_site(jref obj, RtSite *site)
 	site->fn = fn;
 	return fn;
 }
+
+RtFn rt_special_fn(RtClass *cls, RtSite *site)
+{
+	if (site->fn)
+		return site->fn;
+	RtFn fn = rt_find_method(cls, site->name, site->desc);
+	if (!fn)
+		rt_fatal("AbstractMethodError: %s.%s%s has no implementation in the runtime", cls->name, site->name, site->desc);
+	site->cls = cls;
+	site->fn = fn;
+	return fn;
+}
