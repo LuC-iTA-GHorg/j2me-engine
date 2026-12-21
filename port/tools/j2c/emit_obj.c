@@ -152,15 +152,39 @@ static char *direct_target(Emit *e, uint8_t op, const char *cls, const char *nam
 	return mangle_method(ext, name, desc);
 }
 
+/* Runtime class of an invokespecial that is not a constructor (super.m() of a game class extending a runtime class),
+ * or NULL. The method may be inherited from a superclass of that class in the runtime, so it is looked up there at run
+ * time (rt_special_fn) and not called by the C name of the class named in the bytecode. */
+static const char *special_ext(Emit *e, uint8_t op, const char *cls, const char *name, const char *desc)
+{
+	const char *ext = NULL;
+	if (op != OP_INVOKESPECIAL || strcmp(name, "<init>") == 0 || prog_method_owner(e->p, cls, name, desc, &ext) || !ext)
+		return NULL;
+	prog_add_ext(e->p, EXT_SPECIAL_METHOD, ext, name, desc);
+	return ext;
+}
+
 static int emit_invoke(Emit *e, uint8_t op, int idx)
 {
 	const char *cls, *name, *desc;
 	cp_member(e->c, idx, &cls, &name, &desc);
 	int has_self = op != OP_INVOKESTATIC;
-	char *target = direct_target(e, op, cls, name, desc);
+	const char *sext = special_ext(e, op, cls, name, desc);
+	char *target = sext ? NULL : direct_target(e, op, cls, name, desc);
 	Buf args = {0};
 	int base = call_args(e, desc, has_self, &args);
-	if (target) {
+	if (sext) {
+		int site = (*e->site_counter)++;
+		buf_printf(e->decls, "static RtSite site%d = {\"%s\", \"%s\", NULL, NULL};\n", site, name, desc);
+		e->uses_fn = 1;
+		char *ce = class_expr(e, sext), *proto = method_proto("(*)", desc, 0, 0), *callee = fmt("((%s)fn)", proto);
+		emit_line(e, "if (rt_nchk(%s)) %s;", svar(e, base, 'A'), xjump(e));
+		emit_line(e, "fn = rt_special_fn(%s, &site%d);", ce, site);
+		emit_call(e, callee, desc, base, &args);
+		free(ce);
+		free(proto);
+		free(callee);
+	} else if (target) {
 		if (has_self && strcmp(name, "<init>") != 0)
 			emit_line(e, "if (rt_nchk(%s)) %s;", svar(e, base, 'A'), xjump(e));
 		emit_call(e, target, desc, base, &args);
