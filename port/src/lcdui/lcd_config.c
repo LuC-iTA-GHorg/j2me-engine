@@ -8,7 +8,8 @@
  *   --fps N             frames presented per second at most (default 60)
  *   --hd <folder>       folder of HD replacement images (default none)
  *   --scale2x 0|1       images without an HD file are enlarged with Scale2x (1, default) or copied (0)
- *   --mouse 0|1        1: the mouse acts as phone keys (lcd_mouse.c; default), 0: ignored
+ *   --mouse 0|1        1: the mouse acts as phone keys (lcd_mouse.c; default) or, on a touch Canvas, its left button as the
+ *                      pointer (lcd_pointer.c); 0: ignored
  *   --letter-keys 0|1  1: the letters A-Z are the phone keys of the E.161 keypad (ABC=2 ... WXYZ=9; default), 0: ignored
  *   --script <file>     test script of timed keys and screenshots (lcd_script.c)
  * Paths come only from the command line (a launcher reads them from its settings), never from the code.

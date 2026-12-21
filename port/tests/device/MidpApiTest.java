@@ -1,6 +1,7 @@
 // MIDP 2.0 calls that some builds of the games make and the first games did not: Font.getFont(int),
-// Graphics.fillTriangle, Canvas.getKeyName and StringBuffer.append(boolean). Expected values follow
-// the MIDP 2.0 and CLDC 1.1 definitions; the pixels of a triangle follow the rule of the engine (a pixel is
+// Graphics.fillTriangle, Canvas.getKeyName, StringBuffer.append(boolean), and Canvas.hasPointerEvents,
+// true when the class overrides a pointer method (the rule of the engine). Expected values follow the MIDP 2.0 and
+// CLDC 1.1 definitions; the pixels of a triangle follow the rule of the engine (a pixel is
 // filled when its centre is inside, right and bottom edges excluded), and the key names are the engine's own.
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Font;
@@ -10,6 +11,14 @@ import javax.microedition.lcdui.Image;
 public class MidpApiTest {
     static class Plain extends Canvas {
         protected void paint(Graphics g) {
+        }
+    }
+
+    static class Touch extends Canvas {
+        protected void paint(Graphics g) {
+        }
+
+        public void pointerReleased(int x, int y) {
         }
     }
 
@@ -73,6 +82,9 @@ public class MidpApiTest {
             thrown = true;
         }
         say("key code 1000 throws", thrown);
+        Canvas t = new Touch();
+        say("plain canvas has pointer events", c.hasPointerEvents() || c.hasPointerMotionEvents());
+        say("touch canvas has pointer events", t.hasPointerEvents() && t.hasPointerMotionEvents());
     }
 
     static void lang() {

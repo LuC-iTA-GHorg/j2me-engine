@@ -1,7 +1,7 @@
 /*
- * lcd_mouse.c - the mouse as the yes and no keys of a phone (docs/LCDUI.md, section 4). The game never sees a pointer:
- * every mouse action becomes key events, so the game stays as the bytecode defines it, and where the pointer is does
- * not matter (black bars included).
+ * lcd_mouse.c - the mouse as the yes and no keys of a phone (docs/LCDUI.md, section 4). Every mouse action becomes
+ * key events, so the game stays as the bytecode defines it, and where the pointer is does not matter (black bars
+ * included); the only exception is the left button on a Canvas that takes pointer events (lcd_pointer.c).
  *   left click  -> yes: the left soft key (-6) when the screen shows a positive command label, else select (-5, FIRE),
  *                  which drops the block in the game (lcd_soft.c)
  *   right click -> no: the right soft key (-7), Back in menus and the pause of the game
@@ -42,6 +42,8 @@ int lcd_mouse_event(const void *sdl_event, LcdEvent *ev)
 	const SDL_Event *e = (const SDL_Event *)sdl_event;
 	if (!lcd_cfg.mouse)
 		return 0;
+	if (lcd_pointer_owns(e))
+		return lcd_pointer_event(e, ev);
 	if (e->type == SDL_MOUSEBUTTONDOWN || e->type == SDL_MOUSEBUTTONUP)
 		return button_event(&e->button, ev);
 	if (e->type == SDL_MOUSEWHEEL && e->wheel.y != 0) {

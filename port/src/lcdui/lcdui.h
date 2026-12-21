@@ -21,7 +21,7 @@ typedef struct LcdConfig {
 	int hidden;           /* no visible window (tests): drawing and screenshots still work */
 	int fps;              /* maximum frames presented per second */
 	int scale2x;          /* images without an HD file: 1 Scale2x, 0 pixel copies */
-	int mouse;            /* 1: the mouse acts as phone keys (lcd_mouse.c), 0: ignored */
+	int mouse;            /* 1: the mouse acts as phone keys (lcd_mouse.c) or touch pointer (lcd_pointer.c), 0: ignored */
 	int letter_keys;      /* 1: PC letters A-Z give the digit keys of the ITU E.161 keypad (lcd_keys.c), 0: ignored */
 	const char *hd_dir;   /* folder of HD replacement images, or NULL */
 	const char *script;   /* test script (lcd_script.c), or NULL */
@@ -115,15 +115,23 @@ void lcd_window_icon(struct SDL_Window *w);        /* icon of the JAR, unless th
 void lcd_window_present(void);                   /* copies lcd_screen to the window */
 void lcd_window_toggle_fullscreen(void);
 /* Events: returns 1 and fills *ev while events are pending (keys already translated), 0 when none is left. */
-typedef struct LcdEvent { int type, key; } LcdEvent;
-enum { LCD_EV_PRESS = 1, LCD_EV_RELEASE, LCD_EV_REPEAT, LCD_EV_QUIT, LCD_EV_HIDE, LCD_EV_SHOW };
+typedef struct LcdEvent { int type, key, x, y; } LcdEvent; /* x, y: logical position of a pointer event */
+enum { LCD_EV_PRESS = 1, LCD_EV_RELEASE, LCD_EV_REPEAT, LCD_EV_QUIT, LCD_EV_HIDE, LCD_EV_SHOW,
+	LCD_EV_POINTER_PRESS, LCD_EV_POINTER_RELEASE, LCD_EV_POINTER_DRAG };
 int lcd_window_poll(LcdEvent *ev);
 /* Logical screen pixel to window pixels (centre of the pixel), for the clicks of the test script. */
 int lcd_window_from_logical(int x, int y, int *wx, int *wy);
+/* Window position to a logical screen pixel (zoom, centring, black bars): 1 inside the screen, 0 outside or without a
+ * window; outside, *x and *y are the nearest pixel of the screen. */
+int lcd_window_to_logical(int wx, int wy, int *x, int *y);
 
 /* Mouse (lcd_mouse.c): the SDL events turned into key events. */
 int lcd_mouse_event(const void *sdl_event, LcdEvent *ev); /* 1 if it produced a key event */
 int lcd_mouse_pending(LcdEvent *ev);                      /* the release that follows a wheel press */
+/* Pointer (lcd_pointer.c): the left button as the pointer of a touch screen, for a Canvas that takes pointer events. */
+int lcd_canvas_wants_pointer(jref canvas);               /* its class overrides pointerPressed, Released or Dragged */
+int lcd_pointer_owns(const void *sdl_event);             /* the event belongs to the pointer, not to lcd_mouse.c */
+int lcd_pointer_event(const void *sdl_event, LcdEvent *ev); /* 1 if it produced a pointer event */
 
 void lcd_set_current(jref displayable);          /* Display.setCurrent: hide/show notifications, repaint */
 jref lcd_current(void);
