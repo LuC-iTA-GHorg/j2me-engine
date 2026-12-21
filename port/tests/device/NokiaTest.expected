@@ -7,3 +7,7 @@ rotate 180: 35 19 34 18 33 17
 rotate 270: 19 18 17 35 34 33
 translation shared: true
 manipulation 45 throws: true
+texture 256x256: true
+image width 0 throws: true
+texture 3x4 throws: true
+texture null throws: true

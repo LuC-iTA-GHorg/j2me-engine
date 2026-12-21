@@ -2,8 +2,9 @@
  * lcd_display.c - javax.microedition.lcdui Display, Displayable, Canvas and Command, and the Nokia
  * com.nokia.mid.ui.FullCanvas. A Canvas reports the whole logical screen (lcd_cfg) in both normal and full
  * screen mode: the runtime draws no title or soft key bar, games that use commands on a plain Canvas would need
- * one (none so far). Commands keep their label, type and priority for the game to read.
- * Source: MIDP 2.0 (Display, Displayable, Canvas: repaint, serviceRepaints, getGameAction, getKeyCode, default
+ * one (none so far). Commands keep their label, type and priority for the game to read. hasPointerEvents and
+ * hasPointerMotionEvents are true for a Canvas whose class overrides a pointer method (lcd_pointer.c).
+ * Source: MIDP 2.0 (Display, Displayable, Canvas: repaint, serviceRepaints, getGameAction, getKeyCode, getKeyName, default
  * event methods that do nothing); Nokia UI API (FullCanvas: full screen, soft keys delivered as key codes).
  * Reliability: certain.
  */
@@ -77,11 +78,35 @@ void javax_microedition_lcdui_Canvas_serviceRepaints__(jref self)
 
 jint javax_microedition_lcdui_Canvas_getGameAction__I(jref self, jint key) { (void)self; return lcd_game_action(key); }
 jint javax_microedition_lcdui_Canvas_getKeyCode__I(jref self, jint action) { (void)self; return lcd_key_code(action); }
+
+jref javax_microedition_lcdui_Canvas_getKeyName__I(jref self, jint key)
+{
+	const char *name = lcd_key_name(key);
+	(void)self;
+	if (!name) {
+		rt_throw_new(&java_lang_IllegalArgumentException__class, "key code");
+		return NULL;
+	}
+	return rt_string_from_utf8(name);
+}
+
 void javax_microedition_lcdui_Canvas_setFullScreenMode__Z(jref self, jint on) { CV(self)->full_screen = on; }
 static jint canvas_true(jref self) { (void)self; return 1; }
-static jint canvas_false(jref self) { (void)self; return 0; }
 static void canvas_nop(jref self) { (void)self; }
 static void canvas_key_nop(jref self, jint key) { (void)self, (void)key; }
+static void canvas_pointer_nop(jref self, jint x, jint y) { (void)self, (void)x, (void)y; }
+
+/* The game overrides a pointer method of Canvas (MIDP 2.0 defaults do nothing): the canvas takes pointer events. */
+int lcd_canvas_wants_pointer(jref canvas)
+{
+	static const char *const names[] = {"pointerPressed", "pointerReleased", "pointerDragged"};
+	for (int i = 0; i < 3; i++)
+		if (rt_find_method(canvas->cls, names[i], "(II)V") != (RtFn)canvas_pointer_nop)
+			return 1;
+	return 0;
+}
+
+static jint canvas_has_pointer(jref self) { return lcd_canvas_wants_pointer(self); }
 
 static const RtMethod canvas_methods[] = {
 	M("repaint", "()V", javax_microedition_lcdui_Canvas_repaint__),
@@ -89,11 +114,14 @@ static const RtMethod canvas_methods[] = {
 	M("serviceRepaints", "()V", javax_microedition_lcdui_Canvas_serviceRepaints__),
 	M("getGameAction", "(I)I", javax_microedition_lcdui_Canvas_getGameAction__I),
 	M("getKeyCode", "(I)I", javax_microedition_lcdui_Canvas_getKeyCode__I),
+	M("getKeyName", "(I)Ljava/lang/String;", javax_microedition_lcdui_Canvas_getKeyName__I),
 	M("setFullScreenMode", "(Z)V", javax_microedition_lcdui_Canvas_setFullScreenMode__Z),
 	M("isDoubleBuffered", "()Z", canvas_true), M("hasRepeatEvents", "()Z", canvas_true),
-	M("hasPointerEvents", "()Z", canvas_false), M("hasPointerMotionEvents", "()Z", canvas_false),
+	M("hasPointerEvents", "()Z", canvas_has_pointer), M("hasPointerMotionEvents", "()Z", canvas_has_pointer),
 	M("showNotify", "()V", canvas_nop), M("hideNotify", "()V", canvas_nop),
 	M("keyPressed", "(I)V", canvas_key_nop), M("keyReleased", "(I)V", canvas_key_nop), M("keyRepeated", "(I)V", canvas_key_nop),
+	M("pointerPressed", "(II)V", canvas_pointer_nop), M("pointerReleased", "(II)V", canvas_pointer_nop),
+	M("pointerDragged", "(II)V", canvas_pointer_nop),
 };
 
 RtClass javax_microedition_lcdui_Canvas__class = {

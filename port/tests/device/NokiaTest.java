@@ -1,10 +1,14 @@
-// Nokia UI API DirectGraphics.drawImage on mutable images (no window). Expected values follow the
+// Nokia UI API DirectGraphics.drawImage and the M3G constructors that games call outside a loaded file
+// (Image2D(format, width, height), Texture2D(Image2D)), on mutable images (no window). Expected values follow the
 // definitions of the APIs: a horizontal flip mirrors the columns, a vertical flip the rows, ROTATE_90 turns the
-// image 90 degrees counter-clockwise; DirectGraphics shares the translation of its Graphics.
+// image 90 degrees counter-clockwise; DirectGraphics shares the translation of its Graphics; a texture image must
+// have sides that are powers of two.
 import com.nokia.mid.ui.DirectGraphics;
 import com.nokia.mid.ui.DirectUtils;
 import javax.microedition.lcdui.Graphics;
 import javax.microedition.lcdui.Image;
+import javax.microedition.m3g.Image2D;
+import javax.microedition.m3g.Texture2D;
 
 public class NokiaTest {
     static void say(String label, boolean v) {
@@ -67,8 +71,33 @@ public class NokiaTest {
         say("manipulation 45 throws", thrown);
     }
 
+    static void m3g() {
+        Texture2D t = new Texture2D(new Image2D(Image2D.RGB, 256, 256));
+        say("texture 256x256", t != null);
+        boolean size = false, pot = false, nul = false;
+        try {
+            new Image2D(Image2D.RGB, 0, 4);
+        } catch (IllegalArgumentException e) {
+            size = true;
+        }
+        try {
+            new Texture2D(new Image2D(Image2D.RGBA, 3, 4));
+        } catch (IllegalArgumentException e) {
+            pot = true;
+        }
+        try {
+            new Texture2D(null);
+        } catch (NullPointerException e) {
+            nul = true;
+        }
+        say("image width 0 throws", size);
+        say("texture 3x4 throws", pot);
+        say("texture null throws", nul);
+    }
+
     public static void main(String[] args) {
         manipulations();
         shared();
+        m3g();
     }
 }

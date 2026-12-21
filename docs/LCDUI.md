@@ -22,8 +22,9 @@ M3G classes.
 | `lcd_graphics.c`, `lcd_raster.c` | `Graphics` and the pixel operations behind it |
 | `lcd_image.c`, `lcd_hd.c` | `Image` (PNG decoding, mutable images) and the HD replacements |
 | `lcd_font.c`, `lcd_glyphs.c` | `Font` and the built-in bitmap font |
-| `lcd_keys.c` | key codes, PC mapping, `getGameAction`/`getKeyCode` |
+| `lcd_keys.c` | key codes, PC mapping, `getGameAction`/`getKeyCode`/`getKeyName` |
 | `lcd_mouse.c` | the mouse turned into phone keys |
+| `lcd_pointer.c` | the left mouse button as a touch pointer, for a `Canvas` that takes pointer events |
 | `lcd_soft.c` | the "yes" and "no" keys: which soft key labels are on screen |
 | `lcd_icon.c` | window icon: the icon of the JAR enlarged to 64 px, unless the executable has its own (below) |
 | `lcd_script.c` | timed test scripts (keys, screenshots, quit) |
@@ -52,7 +53,7 @@ settings.
 | `--fps N` | frames presented per second at most | `60` |
 | `--hd <folder>` | folder of HD replacement images (section 6) | none |
 | `--scale2x 0\|1` | images without an HD file are enlarged with Scale2x (1) or by pixel copies (0) | `1` |
-| `--mouse 0\|1` | the mouse acts as phone keys (section 4) | `1` |
+| `--mouse 0\|1` | the mouse acts as phone keys, or as the pointer of a touch `Canvas` (section 4) | `1` |
 | `--letter-keys 0\|1` | the PC letters A–Z are the digit keys of the phone keypad (section 4) | `1` |
 | `--script <file>` | test script (section 9) | none |
 
@@ -94,7 +95,9 @@ seconds later if the game thread does not end.
 Key codes are those of a Nokia phone: digits `'0'..'9'` (48–57), `*` (42), `#` (35), arrows −1 up, −2 down, −3 left,
 −4 right, −5 select (centre of the joystick), −6 left soft key, −7 right soft key, −8 clear. `getGameAction` maps
 2/4/6/8 and the arrows to UP/LEFT/RIGHT/DOWN, 5 and select to FIRE, 7/9/`*`/`#` to GAME_A..D, and returns 0 for any
-other key, as Nokia phones do. `getKeyCode` returns the arrow or select code of an action.
+other key, as Nokia phones do. `getKeyCode` returns the arrow or select code of an action. `getKeyName` (the
+names are left to the device) gives the label of the key: `"0"`..`"9"`, `"*"`, `"#"`, `"Up"`, `"Down"`, `"Left"`, `"Right"`,
+`"Select"`, `"Soft1"`, `"Soft2"`, `"Clear"`; any other code throws `IllegalArgumentException`.
 
 | PC key | Phone key | Why |
 |---|---|---|
@@ -110,11 +113,10 @@ other key, as Nokia phones do. `getKeyCode` returns the arrow or select code of 
 | Delete | −8 (clear) | the clear key of the phone |
 | F11 | — | toggles full screen (desktop resolution, integer scale) |
 
-Key repeat comes from the operating system and is delivered as `keyRepeated` (`hasRepeatEvents` is true). Pointer
-events are not delivered (`hasPointerEvents` is false).
+Key repeat comes from the operating system and is delivered as `keyRepeated` (`hasRepeatEvents` is true).
 
-**Mouse.** Pointer events are not delivered, so `lcd_mouse.c` turns the mouse into phone keys and the game sees only
-keys. `--mouse 0` ignores the mouse. The pointer position does not matter (black bars included): a button is "yes" or
+**Mouse.** For most games `lcd_mouse.c` turns the mouse into phone keys and the game sees only keys (touch games:
+below). `--mouse 0` ignores the mouse. The pointer position does not matter (black bars included): a button is "yes" or
 "no" wherever it is clicked. Press and release are real: the key is decided and goes down with the button, and the
 same key goes up when the button is released.
 
@@ -123,6 +125,17 @@ same key goes up when the button is released.
 | left click, anywhere | "yes": −6 if a positive command label is on screen, else −5 select (FIRE, drops the block) |
 | right click, anywhere | "no": −7 right soft key (Back in menus, the pause in the game) |
 | wheel up / down | −1 / −2, press and release at once (menus) |
+
+**Touch games** (`lcd_pointer.c`). A `Canvas` takes pointer events when the class of the game overrides
+`pointerPressed`, `pointerReleased` or `pointerDragged` (the defaults of MIDP 2.0 do nothing); for it `hasPointerEvents`
+and `hasPointerMotionEvents` are true, false for every other `Canvas`. On such a `Canvas` the left button is the finger:
+`pointerPressed` when it goes down on the screen (on the black bars: nothing), `pointerDragged` while it moves held down,
+`pointerReleased` when it goes up; outside the screen a drag or a release gets the nearest pixel of it. Coordinates are
+logical pixels (window size, integer zoom, centring and black bars taken out). The press decides: the drag and the
+release that follow go to the pointer even if the current `Canvas` changes meanwhile. The right button and the wheel stay
+keys ("no", −1 / −2): the touch builds known so far keep `keyPressed` and phones with a touch screen kept their keys. No
+option is needed: games that do not override a pointer method (Tower Bloxx, Pyramid Bloxx 1.0.40) see no change.
+Checked on Pyramid Bloxx: `research/versions/README.md` of the game repository.
 
 **Yes and no** (`lcd_soft.c`). A full-screen game draws its soft key labels itself, reading `Command.getLabel`; the
 engine notes the type of every command whose label is read between two presented frames. A positive command (SCREEN,
@@ -137,13 +150,14 @@ Checked screen by screen on Tower Bloxx: `research/mouse/README.md` of the game 
 
 The screen is an ARGB surface (`LcdSurface`) of `--hd-scale` × the logical size: 960×1280 for a 240×320 game. Every
 `Graphics` works in logical coordinates and draws on its target at that scale, so lines and rectangles are crisp
-blocks of 4×4 (or 2×2) pixels and images and text can use the extra resolution. Implemented: colour, `fillRect`, `drawRect` (covers
-w+1 × h+1 pixels), `drawLine` (Bresenham; `DOTTED` stroke draws every other pixel), `translate`, `setClip`, `clipRect`,
+blocks of 4×4 (or 2×2) pixels and images and text can use the extra resolution. Implemented: colour, `fillRect`, `fillTriangle` (a
+pixel is filled when its centre is inside, right and bottom edges excluded, as `java.awt` `fillPolygon`), `drawRect`
+(covers w+1 × h+1 pixels), `drawLine` (Bresenham; `DOTTED` stroke draws every other pixel), `translate`, `setClip`, `clipRect`,
 `drawImage` with all valid anchors (others throw `IllegalArgumentException`), `drawString`, `drawChar`, alpha
 blending of images. Mutable images (`Image.createImage(w, h)`) have their own surface at the same scale and their own
 `Graphics`. `drawRegion` supports the 8 transforms (`lcd_region.c`); Nokia `DirectGraphics.drawImage` turns its flips and
 rotations into one of them (`lcd_nokia.c`; only that method of `DirectGraphics` is provided). Not implemented, because the games ported so far
-do not call them: `drawRGB`, arcs, triangles, `copyArea`, and drawing of high-level screens (section 10).
+do not call them: `drawRGB`, arcs, `copyArea`, and drawing of high-level screens (section 10).
 
 The window shows the surface through a streaming texture, centred with the largest integer zoom that fits;
 nearest-neighbour filtering when the zoom is a multiple of the HD scale, linear otherwise. A 4× surface in a smaller
@@ -173,8 +187,9 @@ from unknown bytes) have no name and use Scale2x.
 `Font` uses a built-in bitmap font of the engine's own design (`lcd_glyphs.c`, under the engine's licence): glyphs 12
 rows high with the baseline at row 10, ASCII 32–126 and Latin-1 160–255 (accented letters composed from a base
 letter and a mark), `?` for anything else. At HD scale the glyphs are refined with the Scale2x rule (twice at scale 4); bold adds one
-pixel of width; italic is drawn upright; underline is a line under the baseline. Line metrics follow the phones of
-the target size (screens below 220 pixels use the smaller set):
+pixel of width; italic is drawn upright; underline is a line under the baseline. `Font.getFont(int)`
+gives the default font for both `FONT_STATIC_TEXT` and `FONT_INPUT_TEXT` (other values throw
+`IllegalArgumentException`). Line metrics follow the phones of the target size (screens below 220 pixels use the smaller set):
 
 | Size | Proportional (≥220 / <220): height, baseline | Monospace (≥220 / <220): height, baseline, advance |
 |---|---|---|
@@ -214,7 +229,8 @@ key labels and commands are drawn by the game itself on a `FullCanvas`; `Command
 ```
 
 Clicks and wheel notches are real SDL events pushed to the window (position mapped back to window pixels), so they test the whole
-mouse path; they are ignored with `--mouse 0`. Key names: `up down left right fire select soft1 soft2 clear star pound
+mouse path: keys for most games, `pointerPressed` and `pointerReleased` at that position on a touch `Canvas` (section 4);
+they are ignored with `--mouse 0`. Key names: `up down left right fire select soft1 soft2 clear star pound
 yes no 0`–`9` (`yes` is the Enter key, decided as above; `no` is `soft2`). With `--hidden 1` no window appears
 and the run does not disturb the desktop; `--hidden 2` opens the real window minimized and not activated (a phone
 in the background: the game receives `hideNotify` and may pause). `--hd-scale 1` gives screenshots at the logical

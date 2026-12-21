@@ -2,7 +2,7 @@
  * lcd_loop.c - the platform loop of a MIDlet on the cooperative runtime (docs/LCDUI.md).
  *
  * There is no event thread: the game thread runs everything. At every Thread.sleep/yield the sleep hook
- * (1) delivers the pending SDL events to the current Canvas (keyPressed/keyReleased/keyRepeated, hide/show),
+ * (1) delivers the pending SDL events to the current Canvas (key and pointer events, hide/show),
  * (2) runs the test script, (3) paints the current Canvas if a repaint is pending, as an event thread would,
  * (4) runs the Runnables queued by Display.callSerially, as the event thread does after the repaint cycle,
  * (5) presents a painted frame at most --fps times per second, sleeping until its time slot, then
@@ -31,14 +31,16 @@ static RtSleepHook next_hook;
 static jlong start_ms, last_present, quit_ms;
 static int painted, quitting;
 
-/* Calls a ()V method, an (I)V or (Z)V one with arg, or paint with the screen Graphics; exceptions are reported
- * and dropped, as an event thread would. */
-static void call(jref obj, const char *name, const char *desc, jint arg)
+/* Calls a ()V method, an (I)V or (Z)V one with arg, an (II)V one with arg and arg2, or paint with the screen
+ * Graphics; exceptions are reported and dropped, as an event thread would. */
+static void call2(jref obj, const char *name, const char *desc, jint arg, jint arg2)
 {
 	RtFn fn = rt_find_method(obj->cls, name, desc);
 	if (!fn)
 		return;
-	if (desc[1] == 'I' || desc[1] == 'Z')
+	if (desc[1] == 'I' && desc[2] == 'I')
+		((void (*)(jref, jint, jint))fn)(obj, arg, arg2);
+	else if (desc[1] == 'I' || desc[1] == 'Z')
 		((void (*)(jref, jint))fn)(obj, arg);
 	else if (desc[1] == 'L')
 		((void (*)(jref, jref))fn)(obj, screen_g);
@@ -47,6 +49,8 @@ static void call(jref obj, const char *name, const char *desc, jint arg)
 	if (rt_exc)
 		rt_report_uncaught(name);
 }
+
+static void call(jref obj, const char *name, const char *desc, jint arg) { call2(obj, name, desc, arg, 0); }
 
 static int is_canvas(jref d) { return d && rt_is_assignable(d->cls, &javax_microedition_lcdui_Canvas__class); }
 
@@ -96,6 +100,13 @@ void lcd_key_event(int type, int key)
 	    ((struct javax_microedition_lcdui_game_GameCanvas *)current)->suppress_keys && lcd_game_action(key) != 0)
 		return; /* MIDP 2.0 GameCanvas(true): game keys reach only getKeyStates */
 	call(current, names[type], "(I)V", lcd_soft_key(type, key));
+}
+
+static void pointer_event(const LcdEvent *ev)
+{
+	static const char *const names[] = {"pointerPressed", "pointerReleased", "pointerDragged"};
+	if (is_canvas(current))
+		call2(current, names[ev->type - LCD_EV_POINTER_PRESS], "(II)V", ev->x, ev->y);
 }
 
 void lcd_flushed(jref canvas)
@@ -151,6 +162,8 @@ static void pump_events(void)
 			call(current, "hideNotify", "()V", 0);
 		else if (ev.type == LCD_EV_SHOW && current)
 			call(current, "showNotify", "()V", 0);
+		else if (ev.type >= LCD_EV_POINTER_PRESS)
+			pointer_event(&ev);
 		else
 			lcd_key_event(ev.type, ev.key);
 	}

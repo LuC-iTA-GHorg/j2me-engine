@@ -105,6 +105,7 @@ if(SDL2_FOUND)
         src/lcdui/lcd_image.c
         src/lcdui/lcd_keys.c
         src/lcdui/lcd_mouse.c
+        src/lcdui/lcd_pointer.c
         src/lcdui/lcd_nokia.c
         src/lcdui/lcd_loop.c
         src/lcdui/lcd_raster.c

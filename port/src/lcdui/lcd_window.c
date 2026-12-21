@@ -1,7 +1,8 @@
 /*
  * lcd_window.c - the SDL2 window: a streaming texture with the screen surface (lcd_screen, at the HD scale),
  * shown at the largest integer multiple of the logical screen size that fits the window (black bars around),
- * F11 between window and full screen (desktop resolution), and the SDL events turned into phone key events.
+ * F11 between window and full screen (desktop resolution), the SDL events turned into phone key and pointer events,
+ * and window positions turned into logical pixels and back (mouse pointer, clicks of the test scripts).
  * When the integer factor is not a multiple of the HD scale (factor 3 of a 2x target, 2 or 3 of a 4x target) the
  * texture is filtered linearly, otherwise pixels are copied (nearest): a 4x target shown smaller is averaged down,
  * which smooths the edges of fills, lines and enlarged images. Reliability: certain (own design, SDL 2.0.12+ API).
@@ -95,6 +96,24 @@ static int layout(SDL_Rect *dst, int *k_out)
 	return 1;
 }
 
+int lcd_window_to_logical(int wx, int wy, int *x, int *y)
+{
+	SDL_Rect d;
+	int k, ww = 0, wh = 0, ow = 0, oh = 0;
+	*x = *y = 0;
+	if (!layout(&d, &k))
+		return 0;
+	SDL_GetWindowSize(win, &ww, &wh); /* mouse coordinates are in window units, the output in pixels */
+	SDL_GetRendererOutputSize(ren, &ow, &oh);
+	if (ww <= 0 || wh <= 0)
+		return 0;
+	int px = (int)((long long)wx * ow / ww) - d.x, py = (int)((long long)wy * oh / wh) - d.y;
+	int inside = px >= 0 && py >= 0 && px < d.w && py < d.h;
+	*x = px < 0 ? 0 : px >= d.w ? lcd_cfg.width - 1 : px / k;
+	*y = py < 0 ? 0 : py >= d.h ? lcd_cfg.height - 1 : py / k;
+	return inside;
+}
+
 int lcd_window_from_logical(int x, int y, int *wx, int *wy)
 {
 	SDL_Rect d;
@@ -153,6 +172,7 @@ int lcd_window_poll(LcdEvent *ev)
 			break;
 		case SDL_MOUSEBUTTONDOWN:
 		case SDL_MOUSEBUTTONUP:
+		case SDL_MOUSEMOTION:
 		case SDL_MOUSEWHEEL:
 			if (lcd_mouse_event(&e, ev))
 				return 1;
