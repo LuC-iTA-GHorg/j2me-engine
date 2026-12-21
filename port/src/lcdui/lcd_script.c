@@ -2,10 +2,10 @@
  * lcd_script.c - test scripts (--script <file>): timed key events and screenshots, so a game can be driven and
  * compared without a visible window (--hidden 1). One step per line, '#' starts a comment:
  *   <ms> key <name>     press, and release 80 ms later      <ms> down <name> / <ms> up <name>
- *   <ms> click <x> <y> [right]   mouse click at a logical position, released 80 ms later: a real SDL event through the
- *                       window mapping of lcd_mouse.c (ignored with --mouse 0)      <ms> wheel up|down   one wheel notch
+ *   <ms> click <x> <y> [right]   mouse click at a logical position, released 80 ms later: a real SDL event that goes
+ *                       through lcd_mouse.c (ignored with --mouse 0)                <ms> wheel up|down   one wheel notch
  *   <ms> shot <file>    PNG of the screen surface           <ms> quit
- * <ms> counts from the start of the MIDlet; key names are those of lcd_keys.c (up, fire, soft1, 5...).
+ * <ms> counts from the start of the MIDlet; key names are those of lcd_keys.c (up, fire, soft1, yes, no, 5...).
  * Reliability: certain (own design).
  */
 #include "lcdui.h"

@@ -107,6 +107,7 @@ if(SDL2_FOUND)
         src/lcdui/lcd_loop.c
         src/lcdui/lcd_raster.c
         src/lcdui/lcd_region.c
+        src/lcdui/lcd_soft.c
         src/lcdui/lcd_script.c
         src/lcdui/lcd_window.c
     )

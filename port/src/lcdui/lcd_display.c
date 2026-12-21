@@ -125,7 +125,11 @@ void javax_microedition_lcdui_Command__init__Ljava_lang_String_2II(jref self, jr
 }
 
 jint javax_microedition_lcdui_Command_getCommandType__(jref self) { return CMD(self)->type; }
-jref javax_microedition_lcdui_Command_getLabel__(jref self) { return CMD(self)->label; }
+jref javax_microedition_lcdui_Command_getLabel__(jref self)
+{
+	lcd_soft_label_read(CMD(self)->type); /* a full-screen game reads it to draw its soft key label */
+	return CMD(self)->label;
+}
 jint javax_microedition_lcdui_Command_getPriority__(jref self) { return CMD(self)->priority; }
 
 static const RtMethod command_methods[] = {
