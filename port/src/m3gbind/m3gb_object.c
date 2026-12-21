@@ -27,6 +27,10 @@ static void object3d_finalize(jref self)
 		m3g_camera_free((M3GCamera *)o);
 	else if (o->type == M3G_T_BACKGROUND)
 		m3g_background_free((M3GBackground *)o);
+	else if (o->type == M3G_T_IMAGE2D)
+		m3g_image_free((M3GImage2D *)o);
+	else if (o->type == M3G_T_TEXTURE2D)
+		m3g_texture_free((M3GTexture2D *)o);
 }
 
 /* ---------------------------------------------------------------- hierarchy (JSR-184) */

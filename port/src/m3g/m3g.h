@@ -38,6 +38,14 @@ void m3g_camera_set_perspective(M3GCamera *cam, float fovy_deg, float aspect, fl
 /* A new Background owned by the caller (Background()): transparent black, no image, BORDER modes, both clears on. */
 M3GBackground *m3g_background_create(void);
 void m3g_background_free(M3GBackground *bg);
+/* Image2D(format, width, height): a new image owned by the caller, every pixel opaque white (free with m3g_image_free,
+ * which also drops its renderer cache). NULL if memory runs out. */
+M3GImage2D *m3g_image_create(int format, int width, int height);
+void m3g_image_free(M3GImage2D *im);
+/* Texture2D(image): a new texture owned by the caller (the image is not), with the defaults of the API: FUNC_MODULATE,
+ * WRAP_REPEAT in both directions, FILTER_BASE_LEVEL and FILTER_NEAREST, black blend colour, identity transform. */
+M3GTexture2D *m3g_texture_create(M3GImage2D *image);
+void m3g_texture_free(M3GTexture2D *t);
 
 /* Setters used by the game on loaded objects (Appearance.setMaterial, Texture2D.setBlending / setWrapping). */
 void m3g_appearance_set_material(M3GAppearance *a, M3GMaterial *m);

@@ -1,7 +1,9 @@
 /*
- * m3g_scene.c - object ownership, Object3D.find, transforms and camera helpers.
+ * m3g_scene.c - object ownership, Object3D.find, transforms, camera helpers, objects made by the API (Camera,
+ * Background, Image2D, Texture2D).
  *
- * Source: JSR-184 v1.1 javadoc (Object3D.find, Transformable, Camera, Appearance, Texture2D).
+ * Source: JSR-184 v1.1 javadoc (Object3D.find, Transformable, Camera, Appearance, Texture2D; Image2D(int, int, int):
+ * pixels initialized to opaque white; Texture2D defaults).
  * Status: certain, except the search order of find (the specification does not fix it; user ids of the target
  * game's file are unique among the objects the game looks up, checked by tools/m3gview).
  */
@@ -222,4 +224,56 @@ M3GBackground *m3g_background_create(void)
 void m3g_background_free(M3GBackground *bg)
 {
     free(bg);
+}
+
+M3GImage2D *m3g_image_create(int format, int width, int height)
+{
+    M3GImage2D *im = (M3GImage2D *)calloc(1, sizeof *im);
+    if (!im) {
+        return NULL;
+    }
+    im->o.type = M3G_T_IMAGE2D;
+    im->format = (uint8_t)format;
+    im->width = width;
+    im->height = height;
+    im->rgba = (uint8_t *)malloc((size_t)width * (size_t)height * 4);
+    if (!im->rgba) {
+        free(im);
+        return NULL;
+    }
+    memset(im->rgba, 255, (size_t)width * (size_t)height * 4);
+    return im;
+}
+
+void m3g_image_free(M3GImage2D *im)
+{
+    if (im && im->gpu && im->gpu_free) {
+        im->gpu_free(im->gpu);
+    }
+    if (im) {
+        free(im->rgba);
+    }
+    free(im);
+}
+
+M3GTexture2D *m3g_texture_create(M3GImage2D *image)
+{
+    M3GTexture2D *t = (M3GTexture2D *)calloc(1, sizeof *t);
+    if (t) {
+        t->o.type = M3G_T_TEXTURE2D;
+        t->xf.scale[0] = t->xf.scale[1] = t->xf.scale[2] = 1.0f;
+        t->xf.axis[2] = 1.0f;
+        m3g_mat_identity(&t->xf.general);
+        t->image = image;
+        t->blending = M3G_FUNC_MODULATE;
+        t->wrap_s = t->wrap_t = M3G_WRAP_REPEAT;
+        t->level_filter = M3G_FILTER_BASE_LEVEL;
+        t->image_filter = M3G_FILTER_NEAREST;
+    }
+    return t;
+}
+
+void m3g_texture_free(M3GTexture2D *t)
+{
+    free(t);
 }
