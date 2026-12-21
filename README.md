@@ -21,7 +21,7 @@ build time, and the runtime provides the libraries the game calls. No emulator, 
 |---|---|
 | Translator (`port\tools\`) | Java bytecode of a game JAR to C: methods, fields, exceptions, switch tables |
 | Java runtime | objects, arrays, `String`, `StringBuffer`, `Vector`, `Hashtable`, `Random`, exceptions |
-| MIDP 2.0 `lcdui` | `Canvas`, `GameCanvas`, Nokia `FullCanvas`, `Graphics`, `Image` (PNG), `Font`, `Command`, `Form` (not drawn), key input |
+| MIDP 2.0 `lcdui` | `Canvas`, `GameCanvas`, Nokia `FullCanvas` and `DirectGraphics`, `Graphics`, `Image` (PNG), `Font`, `Command`, `Form` (not drawn), keys |
 | Generic Connection Framework, WMA | no network: `Connector.open` always throws `ConnectionNotFoundException` |
 | M3G (JSR-184) | file loader and a software renderer on top of SDL2 |
 | MMAPI | MIDI playback with a SoundFont (TinySoundFont) |

@@ -118,12 +118,12 @@ static void rgba_case(int w, int h)
 	size_t n;
 	int aw, ah, bw, bh;
 	uint8_t *plain = m3g_png_encode(px, w, h, &n);
-	Buf il = adam7(px, w, h, 6, 8, 4, NULL, 0);
+	Buf interlaced = adam7(px, w, h, 6, 8, 4, NULL, 0);
 	a = m3g_png_decode(plain, n, &aw, &ah);
-	b = m3g_png_decode(il.d, il.n, &bw, &bh);
+	b = m3g_png_decode(interlaced.d, interlaced.n, &bw, &bh);
 	CHECK(a && b && aw == w && ah == h && bw == w && bh == h);
 	CHECK(a && b && !memcmp(a, px, (size_t)w * (size_t)h * 4) && !memcmp(b, px, (size_t)w * (size_t)h * 4));
-	free(px), free(a), free(b), free(plain), free(il.d);
+	free(px), free(a), free(b), free(plain), free(interlaced.d);
 }
 
 static void palette_case(void)
@@ -133,15 +133,15 @@ static void palette_case(void)
 	uint8_t idx[W * H];
 	int w, h, ok = 1;
 	for (int i = 0; i < W * H; i++) idx[i] = (uint8_t)((i * 5 + i / W) % 4);
-	Buf il = adam7(idx, W, H, 3, 2, 1, plte, 4);
-	uint8_t *out = m3g_png_decode(il.d, il.n, &w, &h);
+	Buf interlaced = adam7(idx, W, H, 3, 2, 1, plte, 4);
+	uint8_t *out = m3g_png_decode(interlaced.d, interlaced.n, &w, &h);
 	CHECK(out && w == W && h == H);
 	for (int i = 0; out && i < W * H; i++) {
 		const uint8_t *e = plte + idx[i] * 3;
 		ok &= out[i * 4] == e[0] && out[i * 4 + 1] == e[1] && out[i * 4 + 2] == e[2] && out[i * 4 + 3] == (idx[i] == 1 ? 0 : 255);
 	}
 	CHECK(out && ok);
-	free(out), free(il.d);
+	free(out), free(interlaced.d);
 }
 
 int main(void)
