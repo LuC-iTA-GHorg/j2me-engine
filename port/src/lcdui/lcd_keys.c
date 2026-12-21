@@ -2,11 +2,12 @@
  * lcd_keys.c - key codes of the phone (MIDP 2.0 and Nokia), the PC keys that produce them, Canvas.getGameAction
  * and getKeyCode, and the key names of the test script.
  *
- * PC mapping (docs/LCDUI.md): arrows -> Nokia arrows (-1..-4); Enter, keypad Enter and Space -> the
- * select key (-5, game action FIRE), because games accept FIRE wherever they accept '5' and a '5' would type a
- * letter in text entry screens; digits of the top row and of the keypad -> '0'..'9'; keypad '*' and '/' -> '*'
- * and '#'; F1 -> left soft key (-6), F2 and Esc -> right soft key (-7), where phones put Back and Exit;
- * Backspace and Delete -> the clear key (-8); letters A-Z -> the digit of the ITU E.161 keypad (ABC=2, DEF=3, GHI=4,
+ * PC mapping (docs/LCDUI.md): arrows -> Nokia arrows (-1..-4); Enter and keypad Enter -> "yes" (lcd_soft.c: the
+ * left soft key when the screen shows a positive command label, else select); Space -> the select key (-5, game
+ * action FIRE), because games accept FIRE wherever they accept '5' and a '5' would type a letter in text entry
+ * screens; digits of the top row and of the keypad -> '0'..'9'; keypad '*' and '/' -> '*' and '#'; F1 -> left soft
+ * key (-6); F2, Esc and Backspace -> right soft key (-7, "no"), where phones put Back, Exit and the delete command of
+ * name entry; Delete -> the clear key (-8); letters A-Z -> the digit of the ITU E.161 keypad (ABC=2, DEF=3, GHI=4,
  * JKL=5, MNO=6, PQRS=7, TUV=8, WXYZ=9), so a code typed as a word on a phone works on the PC (--letter-keys 0: off).
  * Source: MIDP 2.0 Canvas (KEY_NUM0..9, KEY_STAR, KEY_POUND, game actions); Nokia UI API (FullCanvas key codes
  * -1..-8). getGameAction returns 0 for keys with no action, as Nokia phones do, instead of throwing.
@@ -21,9 +22,9 @@ enum { UP = 1, LEFT = 2, RIGHT = 5, DOWN = 6, FIRE = 8, GAME_A = 9, GAME_B = 10,
 
 static const struct { int sdl, key; } pc_keys[] = {
 	{SDLK_UP, LCD_KEY_UP}, {SDLK_DOWN, LCD_KEY_DOWN}, {SDLK_LEFT, LCD_KEY_LEFT}, {SDLK_RIGHT, LCD_KEY_RIGHT},
-	{SDLK_RETURN, LCD_KEY_SELECT}, {SDLK_KP_ENTER, LCD_KEY_SELECT}, {SDLK_SPACE, LCD_KEY_SELECT},
+	{SDLK_RETURN, LCD_KEY_YES}, {SDLK_KP_ENTER, LCD_KEY_YES}, {SDLK_SPACE, LCD_KEY_SELECT},
 	{SDLK_F1, LCD_KEY_SOFT1}, {SDLK_F2, LCD_KEY_SOFT2}, {SDLK_ESCAPE, LCD_KEY_SOFT2},
-	{SDLK_BACKSPACE, LCD_KEY_CLEAR}, {SDLK_DELETE, LCD_KEY_CLEAR},
+	{SDLK_BACKSPACE, LCD_KEY_SOFT2}, {SDLK_DELETE, LCD_KEY_CLEAR},
 	{SDLK_KP_MULTIPLY, LCD_KEY_STAR}, {SDLK_ASTERISK, LCD_KEY_STAR}, {SDLK_KP_DIVIDE, LCD_KEY_POUND}, {SDLK_HASH, LCD_KEY_POUND},
 	{SDLK_KP_0, '0'}, {SDLK_KP_1, '1'}, {SDLK_KP_2, '2'}, {SDLK_KP_3, '3'}, {SDLK_KP_4, '4'},
 	{SDLK_KP_5, '5'}, {SDLK_KP_6, '6'}, {SDLK_KP_7, '7'}, {SDLK_KP_8, '8'}, {SDLK_KP_9, '9'},
@@ -32,7 +33,7 @@ static const struct { int sdl, key; } pc_keys[] = {
 static const struct { const char *name; int key; } names[] = {
 	{"up", LCD_KEY_UP}, {"down", LCD_KEY_DOWN}, {"left", LCD_KEY_LEFT}, {"right", LCD_KEY_RIGHT},
 	{"fire", LCD_KEY_SELECT}, {"select", LCD_KEY_SELECT}, {"soft1", LCD_KEY_SOFT1}, {"soft2", LCD_KEY_SOFT2},
-	{"clear", LCD_KEY_CLEAR}, {"star", LCD_KEY_STAR}, {"pound", LCD_KEY_POUND},
+	{"clear", LCD_KEY_CLEAR}, {"star", LCD_KEY_STAR}, {"pound", LCD_KEY_POUND}, {"yes", LCD_KEY_YES}, {"no", LCD_KEY_SOFT2},
 };
 
 /* ITU E.161: the digit printed on the phone key that carries each letter, a to z. */

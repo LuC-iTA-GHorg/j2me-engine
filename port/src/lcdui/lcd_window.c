@@ -94,24 +94,6 @@ static int layout(SDL_Rect *dst, int *k_out)
 	return 1;
 }
 
-int lcd_window_to_logical(int wx, int wy, int *x, int *y)
-{
-	SDL_Rect d;
-	int k, ww = 0, wh = 0, ow = 0, oh = 0;
-	if (!layout(&d, &k))
-		return 0;
-	SDL_GetWindowSize(win, &ww, &wh); /* mouse coordinates are in window units, the output in pixels */
-	SDL_GetRendererOutputSize(ren, &ow, &oh);
-	if (ww <= 0 || wh <= 0)
-		return 0;
-	int px = (int)((long long)wx * ow / ww) - d.x, py = (int)((long long)wy * oh / wh) - d.y;
-	if (px < 0 || py < 0 || px >= d.w || py >= d.h)
-		return 0;
-	*x = px / k;
-	*y = py / k;
-	return 1;
-}
-
 int lcd_window_from_logical(int x, int y, int *wx, int *wy)
 {
 	SDL_Rect d;

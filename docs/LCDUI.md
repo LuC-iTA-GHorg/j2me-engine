@@ -23,6 +23,7 @@ M3G classes.
 | `lcd_font.c`, `lcd_glyphs.c` | `Font` and the built-in bitmap font |
 | `lcd_keys.c` | key codes, PC mapping, `getGameAction`/`getKeyCode` |
 | `lcd_mouse.c` | the mouse turned into phone keys |
+| `lcd_soft.c` | the "yes" and "no" keys: which soft key labels are on screen |
 | `lcd_icon.c` | window icon: the icon of the JAR enlarged to 64 px, unless the executable has its own (below) |
 | `lcd_script.c` | timed test scripts (keys, screenshots, quit) |
 
@@ -97,35 +98,39 @@ other key, as Nokia phones do. `getKeyCode` returns the arrow or select code of 
 | PC key | Phone key | Why |
 |---|---|---|
 | arrows | −1..−4 | the joystick; games read them through `getGameAction` |
-| Enter, keypad Enter, Space | −5 (select, action FIRE) | games accept FIRE wherever they accept `5`; a `5` would type a letter on name entry screens |
+| Enter, keypad Enter | "yes": −6 if a positive command label is on screen, else −5 | see "Yes and no" below |
+| Space | −5 (select, action FIRE) | games accept FIRE wherever they accept `5`; a `5` would type a letter on name entry screens |
 | `0`–`9`, keypad `0`–`9` | `'0'`..`'9'` | the phone keypad, unchanged |
 | `A`–`Z` | `'2'`..`'9'`, ITU E.161 (ABC=2 DEF=3 GHI=4 JKL=5 MNO=6 PQRS=7 TUV=8 WXYZ=9) | codes typed as words work (`MANHATTAN`); `--letter-keys 0`: off |
 | keypad `*`, `*` | `*` | |
 | keypad `/`, `#` | `#` | next to keypad `*`, as on a phone |
 | F1 | −6 (left soft key) | the first function key for the left button |
-| F2, Esc | −7 (right soft key) | phones put Back and Exit on the right soft key, Esc is the PC habit for both |
-| Backspace, Delete | −8 (clear) | deletes a character on name entry screens |
+| F2, Esc, Backspace | −7 (right soft key, "no") | phones put Back, Exit and the delete command of name entry there |
+| Delete | −8 (clear) | the clear key of the phone |
 | F11 | — | toggles full screen (desktop resolution, integer scale) |
 
 Key repeat comes from the operating system and is delivered as `keyRepeated` (`hasRepeatEvents` is true). Pointer
 events are not delivered (`hasPointerEvents` is false).
 
 **Mouse.** Pointer events are not delivered, so `lcd_mouse.c` turns the mouse into phone keys and the game sees only
-keys. `--mouse 0` ignores the mouse. Window coordinates are mapped to logical pixels with the same integer zoom and
-centring as the presentation, so window size and F11 do not matter;
-clicks on the black bars are ignored. Press and release are real: the key goes down with the button and up when the
-button is released, wherever the pointer is then.
+keys. `--mouse 0` ignores the mouse. The pointer position does not matter (black bars included): a button is "yes" or
+"no" wherever it is clicked. Press and release are real: the key is decided and goes down with the button, and the
+same key goes up when the button is released.
 
 | Mouse | Phone key |
 |---|---|
-| left click (anywhere except the strip corners below) | −5 select (FIRE): drops the block in a game, confirms in menus |
-| left click in the bottom strip (24 logical pixels), left third | −6 left soft key |
-| left click in the bottom strip, right third | −7 right soft key |
-| right click | −7 right soft key (back) |
+| left click, anywhere | "yes": −6 if a positive command label is on screen, else −5 select (FIRE, drops the block) |
+| right click, anywhere | "no": −7 right soft key (Back in menus, the pause in the game) |
 | wheel up / down | −1 / −2, press and release at once (menus) |
 
-The strip is where a full-screen game draws its soft key labels (in Tower Bloxx: small bold font height + 6 pixels, the
-left label at the left corner, the right one at the right corner). The middle third of the strip is still select.
+**Yes and no** (`lcd_soft.c`). A full-screen game draws its soft key labels itself, reading `Command.getLabel`; the
+engine notes the type of every command whose label is read between two presented frames. A positive command (SCREEN,
+OK, HELP, ITEM) sits on the left soft key, a negative one (BACK, CANCEL, STOP, EXIT) on the right one, as Nokia phones
+place them and as Tower Bloxx does (`class_12.method_206`); an empty label does not count. "Yes" (Enter, left click) is then the left soft key when
+the last presented frame shows a positive label, otherwise select: menus accept both, some screens only the soft key
+(the sound question of Tower Bloxx), the game itself only select, with no left label on screen. Enter keeps the key
+it got when pressed until it is released. "No" (Backspace, Esc, F2, right click) is always the right soft key.
+Checked screen by screen on Tower Bloxx: `research/mouse/README.md` of the game repository.
 
 ## 5. Drawing
 
@@ -204,7 +209,7 @@ key labels and commands are drawn by the game itself on a `FullCanvas`; `Command
 
 Clicks and wheel notches are real SDL events pushed to the window (position mapped back to window pixels), so they test the whole
 mouse path; they are ignored with `--mouse 0`. Key names: `up down left right fire select soft1 soft2 clear star pound
-0`–`9`. With `--hidden 1` no window appears
+yes no 0`–`9` (`yes` is the Enter key, decided as above; `no` is `soft2`). With `--hidden 1` no window appears
 and the run does not disturb the desktop; `--hidden 2` opens the real window minimized and not activated (a phone
 in the background: the game receives `hideNotify` and may pause). `--hd-scale 1` gives screenshots at the logical
 size, for comparison with an emulator.

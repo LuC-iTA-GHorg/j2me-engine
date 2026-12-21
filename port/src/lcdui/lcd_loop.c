@@ -95,7 +95,7 @@ void lcd_key_event(int type, int key)
 	if (rt_is_assignable(current->cls, &javax_microedition_lcdui_game_GameCanvas__class) &&
 	    ((struct javax_microedition_lcdui_game_GameCanvas *)current)->suppress_keys && lcd_game_action(key) != 0)
 		return; /* MIDP 2.0 GameCanvas(true): game keys reach only getKeyStates */
-	call(current, names[type], "(I)V", key);
+	call(current, names[type], "(I)V", lcd_soft_key(type, key));
 }
 
 void lcd_flushed(jref canvas)
@@ -206,6 +206,7 @@ static void sleep_hook(jlong ms)
 			ms = wait;
 		next_hook(ms);
 		lcd_window_present();
+		lcd_soft_frame_presented();
 		last_present = rt_time_millis();
 		painted = 0;
 		return;

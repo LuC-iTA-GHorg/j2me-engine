@@ -88,13 +88,20 @@ void lcd_font_draw(jref g, jref font, const jchar *s, int n, int x, int y, int a
 
 enum {
 	LCD_KEY_SOFT1 = -6, LCD_KEY_SOFT2 = -7, LCD_KEY_UP = -1, LCD_KEY_DOWN = -2, LCD_KEY_LEFT = -3,
-	LCD_KEY_RIGHT = -4, LCD_KEY_SELECT = -5, LCD_KEY_CLEAR = -8, LCD_KEY_STAR = 42, LCD_KEY_POUND = 35
+	LCD_KEY_RIGHT = -4, LCD_KEY_SELECT = -5, LCD_KEY_CLEAR = -8, LCD_KEY_STAR = 42, LCD_KEY_POUND = 35,
+	LCD_KEY_YES = 0x10000 /* PC only (Enter): lcd_soft_yes_key decides it when pressed, the game never sees it */
 };
 int lcd_key_from_sdl(int sdl_keycode);   /* phone key code, or 0 if the PC key is not mapped */
 int lcd_key_from_name(const char *name); /* names of the test script ("fire", "soft1", "5"...), 0 if unknown */
 int lcd_letter_key(int ch);               /* digit key of a letter a-z or A-Z on the E.161 keypad, 0 if none or --letter-keys 0 */
 jint lcd_game_action(jint key);          /* Canvas.getGameAction */
 jint lcd_key_code(jint action);          /* Canvas.getKeyCode */
+/* Yes and no keys (lcd_soft.c): soft key labels read while drawing, and the key that answers yes or no now. */
+void lcd_soft_label_read(jint command_type, jint label_length); /* Command.getLabel */
+void lcd_soft_frame_presented(void);          /* a painted frame went to the window */
+int lcd_soft_yes_key(void);                   /* left soft key if a positive command label is shown, else select */
+int lcd_soft_no_key(void);                    /* right soft key */
+int lcd_soft_key(int event_type, int key);    /* the phone key of a key event: LCD_KEY_YES decided, others unchanged */
 
 /* ---------------------------------------------------------------- screen and loop (lcd_window.c, lcd_loop.c) */
 
@@ -109,12 +116,10 @@ void lcd_window_toggle_fullscreen(void);
 typedef struct LcdEvent { int type, key; } LcdEvent;
 enum { LCD_EV_PRESS = 1, LCD_EV_RELEASE, LCD_EV_REPEAT, LCD_EV_QUIT, LCD_EV_HIDE, LCD_EV_SHOW };
 int lcd_window_poll(LcdEvent *ev);
-/* Window pixels to logical screen pixels; 0 if the point is outside the screen (black bars). */
-int lcd_window_to_logical(int wx, int wy, int *x, int *y);
-int lcd_window_from_logical(int x, int y, int *wx, int *wy); /* the inverse (centre of the pixel), for the script */
+/* Logical screen pixel to window pixels (centre of the pixel), for the clicks of the test script. */
+int lcd_window_from_logical(int x, int y, int *wx, int *wy);
 
-/* Mouse (lcd_mouse.c): the key of a click at a logical position, and the SDL events turned into key events. */
-int lcd_mouse_key(int x, int y, int right_button);
+/* Mouse (lcd_mouse.c): the SDL events turned into key events. */
 int lcd_mouse_event(const void *sdl_event, LcdEvent *ev); /* 1 if it produced a key event */
 int lcd_mouse_pending(LcdEvent *ev);                      /* the release that follows a wheel press */
 
