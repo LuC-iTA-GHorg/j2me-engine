@@ -2,7 +2,8 @@
  * lcd_soft.c - the PC "yes" and "no" keys (Enter and left click, Backspace and right click; docs/LCDUI.md, section 4).
  * A full-screen game draws its own soft key labels, so the engine learns which ones are on screen from the labels it
  * reads: Command.getLabel while a frame is drawn. A positive command (SCREEN, OK, HELP, ITEM) goes on the left soft
- * key, a negative one (BACK, CANCEL, STOP, EXIT) on the right one, as Nokia phones place them.
+ * key, a negative one (BACK, CANCEL, STOP, EXIT) on the right one, as Nokia phones place them; an empty label shows
+ * nothing to press and does not count.
  *   yes: the left soft key (-6) when the last presented frame shows a positive command label, else select (-5, FIRE)
  *   no:  the right soft key (-7), always
  * Why: menus accept both FIRE and the left soft key, some screens only the soft key (the sound question of Tower Bloxx),
@@ -20,9 +21,9 @@ static int is_positive(jint type)
 	return type == 1 || type == 4 || type == 5 || type == 8; /* Command.SCREEN, OK, HELP, ITEM */
 }
 
-void lcd_soft_label_read(jint type)
+void lcd_soft_label_read(jint type, jint length)
 {
-	if (is_positive(type))
+	if (is_positive(type) && length > 0) /* an empty label shows nothing to press */
 		drawing_left = 1;
 }
 

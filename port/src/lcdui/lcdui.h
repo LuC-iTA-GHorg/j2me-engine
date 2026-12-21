@@ -97,7 +97,7 @@ int lcd_letter_key(int ch);               /* digit key of a letter a-z or A-Z on
 jint lcd_game_action(jint key);          /* Canvas.getGameAction */
 jint lcd_key_code(jint action);          /* Canvas.getKeyCode */
 /* Yes and no keys (lcd_soft.c): soft key labels read while drawing, and the key that answers yes or no now. */
-void lcd_soft_label_read(jint command_type); /* Command.getLabel */
+void lcd_soft_label_read(jint command_type, jint label_length); /* Command.getLabel */
 void lcd_soft_frame_presented(void);          /* a painted frame went to the window */
 int lcd_soft_yes_key(void);                   /* left soft key if a positive command label is shown, else select */
 int lcd_soft_no_key(void);                    /* right soft key */

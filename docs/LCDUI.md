@@ -126,7 +126,7 @@ same key goes up when the button is released.
 **Yes and no** (`lcd_soft.c`). A full-screen game draws its soft key labels itself, reading `Command.getLabel`; the
 engine notes the type of every command whose label is read between two presented frames. A positive command (SCREEN,
 OK, HELP, ITEM) sits on the left soft key, a negative one (BACK, CANCEL, STOP, EXIT) on the right one, as Nokia phones
-place them and as Tower Bloxx does (`class_12.method_206`). "Yes" (Enter, left click) is then the left soft key when
+place them and as Tower Bloxx does (`class_12.method_206`); an empty label does not count. "Yes" (Enter, left click) is then the left soft key when
 the last presented frame shows a positive label, otherwise select: menus accept both, some screens only the soft key
 (the sound question of Tower Bloxx), the game itself only select, with no left label on screen. Enter keeps the key
 it got when pressed until it is released. "No" (Backspace, Esc, F2, right click) is always the right soft key.
