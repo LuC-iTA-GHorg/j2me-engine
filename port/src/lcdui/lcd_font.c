@@ -60,16 +60,17 @@ int lcd_font_chars_width(jref f, const jchar *s, int n)
 	return w;
 }
 
-/* Ink of the glyph at sub-pixel (hx, hy) of a k x k enlarged cell grid (k = 1 or 2, Scale2x for 2). */
+static int half(int v) { return v >= 0 ? v / 2 : -((1 - v) / 2); } /* floor(v / 2), also below 0 */
+
+/* Ink of the glyph at sub-pixel (hx, hy) of a k x k enlarged cell grid (k = 1, 2 or 4): Scale2x of the grid at k / 2,
+ * so 4 is Scale2x applied twice (Scale4x), as for the images. */
 static int ink(const LcdGlyph *g, int hx, int hy, int k)
 {
-	int x = hx / k, y = hy / k;
-#define AT(cx, cy) ((cx) >= 0 && (cy) >= 0 && (cy) < LCD_GLYPH_ROWS && (cx) < 16 && (g->rows[cy] >> (cx) & 1))
-	int e = AT(x, y);
 	if (k == 1)
-		return e;
-	int b = AT(x, y - 1), d = AT(x - 1, y), f = AT(x + 1, y), h = AT(x, y + 1), right = hx & 1, down = hy & 1;
-#undef AT
+		return hx >= 0 && hy >= 0 && hy < LCD_GLYPH_ROWS && hx < 16 && (g->rows[hy] >> hx & 1);
+	int x = half(hx), y = half(hy), n = k / 2, e = ink(g, x, y, n);
+	int b = ink(g, x, y - 1, n), d = ink(g, x - 1, y, n), f = ink(g, x + 1, y, n), h = ink(g, x, y + 1, n);
+	int right = hx & 1, down = hy & 1;
 	if (!down && !right)
 		return d == b && b != f && d != h ? d : e;
 	if (!down)

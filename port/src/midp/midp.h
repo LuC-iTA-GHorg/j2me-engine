@@ -39,7 +39,7 @@ struct javax_microedition_lcdui_game_GameCanvas {
 	jint suppress_keys; /* GameCanvas(true): game keys are not delivered to keyPressed/keyReleased/keyRepeated */
 };
 
-/* A pixel buffer of logical size w x h drawn at `scale` pixels per logical pixel (HD target: scale 2).
+/* A pixel buffer of logical size w x h drawn at `scale` pixels per logical pixel (HD target: scale 2 or 4).
  * Pixels are 0xAARRGGBB, row after row, (w * scale) x (h * scale). */
 typedef struct LcdSurface {
 	int w, h, scale;

@@ -15,7 +15,7 @@
 
 typedef struct LcdConfig {
 	int width, height;    /* logical screen size that Canvas.getWidth/getHeight report */
-	int scale;            /* pixels per logical pixel of every surface: 1, or 2 for the HD target */
+	int scale;            /* pixels per logical pixel of every surface: 1, or 2 or 4 for the HD target */
 	int window_scale;     /* initial window size, in multiples of the logical size */
 	int fullscreen;       /* start in full screen (F11 toggles) */
 	int hidden;           /* no visible window (tests): drawing and screenshots still work */
@@ -65,7 +65,7 @@ int lcd_anchor_box(jint anchor, int w, int h, jint *x, jint *y);
 /* ---------------------------------------------------------------- images and HD (lcd_image.c, lcd_hd.c) */
 
 #define LCD_IMG(o) ((struct javax_microedition_lcdui_Image *)(o))
-/* Pixels at lcd_cfg.scale for a PNG of the application: an HD file of the same resource index if one exists
+/* Pixels at lcd_cfg.scale for a PNG of the application: an HD file (2x, enlarged again at 4x) if one exists
  * (exactly twice the size), otherwise Scale2x or pixel copies. Returns 0 or -1 (not a PNG). */
 int lcd_hd_image(const uint8_t *png, size_t len, LcdSurface *out);
 jref javax_microedition_lcdui_Image_createImage__II(jint w, jint h); /* also the buffer of a GameCanvas */

@@ -70,9 +70,12 @@ void m3g_release_target(M3GRenderer *r);
 
 /* Scale2x enlargement of an RGBA image (AdvMAME2x): out must hold (2w)*(2h)*4 bytes. */
 void m3g_scale2x(const uint8_t *rgba, int w, int h, uint8_t *out);
+/* Scale2x applied until the image is `factor` times larger (1, 2 or 4; 4 is Scale4x); malloc'd, NULL if out of memory. */
+uint8_t *m3g_scale_times(const uint8_t *rgba, int w, int h, int factor);
 
-/* HD pixels of a texture (2w x 2h RGBA, malloc'd): the file of `dir` when it exists, else Scale2x of the original.
- * *from_file tells which. Used by the renderer and by tools/m3gview to check the HD file naming. */
-uint8_t *m3g_image_hd_pixels(const M3GImage2D *im, const char *dir, int *w, int *h, int *from_file);
+/* HD pixels of a texture, `factor` (2 or 4) times the original, RGBA, malloc'd: the 2x file of `dir` when it exists,
+ * else the original, enlarged with Scale2x up to `factor`. *from_file tells which. Used by the renderer and by
+ * tools/m3gview to check the HD file naming. */
+uint8_t *m3g_image_hd_pixels(const M3GImage2D *im, const char *dir, int factor, int *w, int *h, int *from_file);
 
 #endif

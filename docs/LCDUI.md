@@ -44,7 +44,7 @@ settings.
 | Option | Meaning | Default |
 |---|---|---|
 | `--screen WxH` | logical screen size reported by `getWidth`/`getHeight` | `240x320` |
-| `--hd-scale 1\|2` | pixels per logical pixel of the drawing target | `2` |
+| `--hd-scale 1\|2\|4` | pixels per logical pixel of the drawing target (4: images Scale4x, section 6) | `4` |
 | `--window-scale N` | initial window size in multiples of the logical size | `2` |
 | `--fullscreen 0\|1` | start in full screen (F11 toggles) | `0` |
 | `--hidden 0\|1\|2` | 1: no visible window; 2: minimized and not activated | `0` |
@@ -134,9 +134,9 @@ Checked screen by screen on Tower Bloxx: `research/mouse/README.md` of the game 
 
 ## 5. Drawing
 
-The screen is an ARGB surface (`LcdSurface`) of `--hd-scale` × the logical size: 480×640 for a 240×320 game. Every
+The screen is an ARGB surface (`LcdSurface`) of `--hd-scale` × the logical size: 960×1280 for a 240×320 game. Every
 `Graphics` works in logical coordinates and draws on its target at that scale, so lines and rectangles are crisp
-2×2 blocks and images and text can use the extra resolution. Implemented: colour, `fillRect`, `drawRect` (covers
+blocks of 4×4 (or 2×2) pixels and images and text can use the extra resolution. Implemented: colour, `fillRect`, `drawRect` (covers
 w+1 × h+1 pixels), `drawLine` (Bresenham; `DOTTED` stroke draws every other pixel), `translate`, `setClip`, `clipRect`,
 `drawImage` with all valid anchors (others throw `IllegalArgumentException`), `drawString`, `drawChar`, alpha
 blending of images. Mutable images (`Image.createImage(w, h)`) have their own surface at the same scale and their own
@@ -144,15 +144,19 @@ blending of images. Mutable images (`Image.createImage(w, h)`) have their own su
 do not call them: `drawRGB`, arcs, triangles, `copyArea`, and drawing of high-level screens (section 10).
 
 The window shows the surface through a streaming texture, centred with the largest integer zoom that fits;
-nearest-neighbour filtering when the zoom is a multiple of the HD scale, linear otherwise.
+nearest-neighbour filtering when the zoom is a multiple of the HD scale, linear otherwise. A 4× surface in a smaller
+window (zoom 2 or 3 of a 240×320 game, the usual sizes on a 1080p screen) is so averaged down: supersampling, which
+smooths the edges of fills, lines and enlarged images.
 
 ## 6. Images and HD replacements
 
 `Image.createImage(String)` and `createImage(byte[], int, int)` decode PNG (all colour types and depths, palette
-transparency; not interlaced). At HD scale 2 each image gets a 2× version:
+transparency; not interlaced). At HD scale 2 or 4 each image gets a version 2 or 4 times larger:
 
 1. an HD file from the `--hd` folder, used only if it is exactly twice the original size (otherwise a warning);
-2. otherwise Scale2x of the original (`--scale2x 1`), or plain 2×2 pixel copies (`--scale2x 0`).
+   at scale 4 it is enlarged once more with Scale2x (or doubled by pixel copies with `--scale2x 0`);
+2. otherwise Scale2x of the original, applied twice at scale 4 (Scale4x, AdvMAME4x) (`--scale2x 1`), or plain
+   pixel copies (`--scale2x 0`).
 
 **Names of HD files.** Many games keep their images inside data files rather than as `.png` entries, so the engine
 identifies an image by its bytes. At start it scans the JAR entries (not `.class`, not `META-INF/`) for embedded PNG
@@ -166,7 +170,7 @@ from unknown bytes) have no name and use Scale2x.
 
 `Font` uses a built-in bitmap font of the engine's own design (`lcd_glyphs.c`, under the engine's licence): glyphs 12
 rows high with the baseline at row 10, ASCII 32–126 and Latin-1 160–255 (accented letters composed from a base
-letter and a mark), `?` for anything else. At HD scale the glyphs are refined with a Scale2x-like rule; bold adds one
+letter and a mark), `?` for anything else. At HD scale the glyphs are refined with the Scale2x rule (twice at scale 4); bold adds one
 pixel of width; italic is drawn upright; underline is a line under the baseline. Line metrics follow the phones of
 the target size (screens below 220 pixels use the smaller set):
 
@@ -192,7 +196,7 @@ key labels and commands are drawn by the game itself on a `FullCanvas`; `Command
 3. calls `m3g_bind_target(r, x, y, w, h, scale)` with the `Graphics` clip in logical pixels (`lcd_graphics_clip`:
    translation applied, intersected with the surface), so the 3D frame respects clip and translation;
    `releaseTarget` calls `m3g_release_target`, which draws into `px` directly. The next `present` shows it with the
-   2D drawing. HD textures follow the lcdui options: folder `--hd`, Scale2x on unless `--scale2x 0`.
+   2D drawing. HD textures follow the lcdui options: folder `--hd`, Scale2x on unless `--scale2x 0`, applied twice on a 4× target.
 
 ## 9. Test scripts and screenshots
 
@@ -219,5 +223,5 @@ size, for comparison with an emulator.
 `Form`, `TextField` and `StringItem` keep their contents and commands for the game to read, and `Connector.open`
 throws `ConnectionNotFoundException` (ENGINE.md, section 11), but nothing draws a `Form` yet: while one is current the
 screen keeps the last frame of the canvas and keys are not delivered. `GameCanvas.getKeyStates` is not provided.
-`Image.getRGB` returns, for each logical pixel, the top left pixel of its cell at `--hd-scale 2`: exact for fills,
+`Image.getRGB` returns, for each logical pixel, the top left pixel of its cell at `--hd-scale` 2 or 4: exact for fills,
 lines and copies of scale-1 images, the HD pixel at that corner for HD or Scale2x images.
