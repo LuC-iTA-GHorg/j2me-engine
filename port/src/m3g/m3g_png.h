@@ -1,7 +1,7 @@
 /*
  * m3g_png.h - small PNG reader and writer (used for the HD texture files and by the m3gview tool).
  *
- * Reader: non-interlaced images of any color type and bit depth; output is always 8-bit RGBA.
+ * Reader: non-interlaced and Adam7 interlaced images of any color type and bit depth; output is always 8-bit RGBA.
  * Writer: 8-bit RGBA, uncompressed (stored) DEFLATE blocks.
  */
 #ifndef M3G_PNG_H
