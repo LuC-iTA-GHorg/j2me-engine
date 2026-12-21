@@ -27,6 +27,9 @@ void *xrealloc(void *p, size_t size);
 /* Java internal name / member name -> C identifier part ('/' -> '_', '_' -> '_1', ';' -> '_2', '[' -> '_3',
  * '$' -> '_4', other characters -> '_0xxxx'); "<init>" -> "_init", "<clinit>" -> "_clinit". */
 char *mangle(const char *javaname);
+/* A class of the JAR in a package of a platform API (vendor APIs: com/nokia/mid/...): its C names get the prefix
+ * j2c_jar_, so the copy of the JAR and the class of the engine with the same Java name can both exist. */
+void mangle_jar_own(const char *javaname);
 /* C name of a method: <Class>_<name>__<argument descriptors>. */
 char *mangle_method(const char *cls, const char *name, const char *desc);
 

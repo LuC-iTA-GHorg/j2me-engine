@@ -114,6 +114,15 @@ static void mangle_into(Buf *b, const char *s)
 	}
 }
 
+static const char **jar_own;  /* classes of the JAR named in a platform package: see mangle_jar_own */
+static int njar_own;
+
+void mangle_jar_own(const char *javaname)
+{
+	jar_own = xrealloc(jar_own, (size_t)(njar_own + 1) * sizeof(char *));
+	jar_own[njar_own++] = javaname;
+}
+
 char *mangle(const char *javaname)
 {
 	if (strcmp(javaname, "<init>") == 0)
@@ -122,6 +131,9 @@ char *mangle(const char *javaname)
 		return xstrdup("_clinit");
 	Buf b = {0};
 	buf_put(&b, "");
+	for (int i = 0; i < njar_own; i++)
+		if (strcmp(jar_own[i], javaname) == 0)
+			buf_put(&b, "j2c_jar_");
 	mangle_into(&b, javaname);
 	return b.s;
 }
