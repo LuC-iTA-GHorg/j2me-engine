@@ -29,7 +29,7 @@ typedef struct {
 ClassFile *prog_find(const Program *p, const char *name);
 int prog_is_game(const Program *p, const char *name);
 
-/* Records an external reference (duplicates are ignored). */
+/* Records an external reference (duplicates are ignored); the strings are copied. */
 void prog_add_ext(Program *p, int kind, const char *cls, const char *name, const char *desc);
 /* Index of a string literal in the global table (added on first use). */
 int prog_lit(Program *p, const char *utf8);

@@ -2,7 +2,7 @@
 
 The module `port/src/lcdui/` implements the MIDP 2.0 `javax.microedition.lcdui` classes a full-screen game uses
 (`Display`, `Displayable`, `Canvas`, `GameCanvas`, `Graphics`, `Image`, `Font`, `Command`, and `Form` without drawing)
-and Nokia's `com.nokia.mid.ui.FullCanvas`, on SDL2. It follows the native ABI of [ENGINE.md](ENGINE.md) (section 10)
+and Nokia's `com.nokia.mid.ui.FullCanvas` and `DirectGraphics.drawImage`, on SDL2. It follows the native ABI of [ENGINE.md](ENGINE.md) (section 10)
 and is built into the static library `j2me_midp` (ENGINE.md, section 2) together with the MIDlet life cycle and the
 M3G classes.
 
@@ -18,6 +18,7 @@ M3G classes.
 | `lcd_gamecanvas.c` | MIDP 2.0 `GameCanvas`: off-screen buffer, `getGraphics`, `flushGraphics`, default `paint` |
 | `lcd_form.c` | `Screen`, `Form`, `Item`, `StringItem`, `TextField`, `CommandListener`, commands of a `Displayable` (not drawn, section 10) |
 | `lcd_region.c` | `Graphics.drawRegion` (8 transforms) and `Image.getRGB` |
+| `lcd_nokia.c` | Nokia `DirectUtils.getDirectGraphics` and `DirectGraphics.drawImage` (flips and rotations, as `drawRegion`) |
 | `lcd_graphics.c`, `lcd_raster.c` | `Graphics` and the pixel operations behind it |
 | `lcd_image.c`, `lcd_hd.c` | `Image` (PNG decoding, mutable images) and the HD replacements |
 | `lcd_font.c`, `lcd_glyphs.c` | `Font` and the built-in bitmap font |
@@ -140,7 +141,8 @@ blocks of 4×4 (or 2×2) pixels and images and text can use the extra resolution
 w+1 × h+1 pixels), `drawLine` (Bresenham; `DOTTED` stroke draws every other pixel), `translate`, `setClip`, `clipRect`,
 `drawImage` with all valid anchors (others throw `IllegalArgumentException`), `drawString`, `drawChar`, alpha
 blending of images. Mutable images (`Image.createImage(w, h)`) have their own surface at the same scale and their own
-`Graphics`. `drawRegion` supports the 8 transforms (`lcd_region.c`). Not implemented, because the games ported so far
+`Graphics`. `drawRegion` supports the 8 transforms (`lcd_region.c`); Nokia `DirectGraphics.drawImage` turns its flips and
+rotations into one of them (`lcd_nokia.c`; only that method of `DirectGraphics` is provided). Not implemented, because the games ported so far
 do not call them: `drawRGB`, arcs, triangles, `copyArea`, and drawing of high-level screens (section 10).
 
 The window shows the surface through a streaming texture, centred with the largest integer zoom that fits;

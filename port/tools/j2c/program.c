@@ -34,9 +34,9 @@ void prog_add_ext(Program *p, int kind, const char *cls, const char *name, const
 	}
 	ExtRef *e = &p->ext[p->next++];
 	e->kind = kind;
-	e->cls = cls;
-	e->name = name;
-	e->desc = desc;
+	e->cls = xstrdup(cls); /* copies: callers may pass names they free afterwards (class_expr of an array class) */
+	e->name = xstrdup(name);
+	e->desc = xstrdup(desc);
 }
 
 int prog_lit(Program *p, const char *utf8)

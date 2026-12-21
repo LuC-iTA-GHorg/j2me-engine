@@ -56,3 +56,8 @@ if(NOT MSVC)
     target_link_libraries(m3g_test PRIVATE m)
 endif()
 j2me_warnings(m3g_test)
+
+# The PNG reader of the M3G module (plain and Adam7 interlaced images built by the test).
+add_executable(png_test png_test.c ${m3g}/m3g_png.c ${m3g}/m3g_inflate.c ${ENGINE_PORT}/src/jar/inflate.c)
+target_include_directories(png_test PRIVATE ${m3g} ${ENGINE_PORT}/src/jar)
+j2me_warnings(png_test)
