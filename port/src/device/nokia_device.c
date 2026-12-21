@@ -4,6 +4,9 @@
  * device_set_lights_handler (device.h); with none installed (the default) they do nothing. The one place to
  * attach a gamepad rumble is device_set_vibra_handler.
  * Source: Nokia UI API 1.1, DeviceControl. Reliability: certain.
+ *
+ * codecheck: allow dead - temporary (2026-12-21): device_set_vibra_handler and device_set_lights_handler have no caller,
+ * found when the rule came; listed in HANDOFF.md of the dev repositories, the cleanup session removes them and this line.
  */
 #include "device.h"
 #include "jl.h"

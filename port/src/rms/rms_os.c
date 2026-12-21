@@ -4,6 +4,9 @@
  * that knows about Windows. On Windows files are opened sharing read, write and delete, so that a reader never
  * makes another process's delete or replace fail, and a call that meets a passing lock (another process, an
  * antivirus scan) tries again for up to a second. Reliability: certain.
+ *
+ * codecheck: allow dup - temporary (2026-12-21): rms_os_now_ms is the same as wall_ms of media/mixer.c, found when the
+ * rule came; listed in HANDOFF.md of the dev repositories, the cleanup session keeps one copy and removes this line.
  */
 #include "rms.h"
 
