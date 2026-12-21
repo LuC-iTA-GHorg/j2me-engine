@@ -30,7 +30,8 @@ game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_m
 ## 2. Build
 
 - CMake, C11. `build.bat` builds with the portable GCC of w64devkit (default) or with MSVC 2022 (`build.bat msvc`);
-  `cmake/warnings.cmake` puts every target at `/W4` (MSVC) or `-Wall -Wextra` (GCC): both build without warnings.
+  `cmake/warnings.cmake` puts every target at `/W4` (MSVC) or `-Wall -Wextra` (GCC): both build without warnings; with GCC an
+  unused function, variable, parameter, label, value or macro is an error (no dead code, see the code rules of the dev repositories).
 - `tools/setup_tools.bat` downloads the portable tools into `tools/` after listing URL, size and SHA-256 of each
   file and asking; it checks every hash before unpacking (groups `build`, `test`, `compare`; `tsf.h` goes to `port/third_party/`). `tools/env.bat`
   puts them on the `PATH`.
