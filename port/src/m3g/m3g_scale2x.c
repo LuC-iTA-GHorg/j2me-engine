@@ -1,10 +1,12 @@
 /*
- * m3g_scale2x.c - Scale2x (AdvMAME2x) enlargement of RGBA images, used for the HD textures.
+ * m3g_scale2x.c - Scale2x (AdvMAME2x) enlargement of RGBA images, used for the HD textures and images; applied
+ * twice it gives the 4x enlargement of Scale4x (AdvMAME4x).
  *
  * Source: the Scale2x algorithm (Andrea Mazzoleni, AdvanceMAME): each pixel becomes 2x2 pixels, copying a
  * neighbor when two perpendicular neighbors agree and differ from the opposite ones. Edges repeat the border pixel.
  * Status: certain (output checked byte for byte against reference Scale2x files).
  */
+#include <stdlib.h>
 #include <string.h>
 
 #include "m3g.h"
@@ -36,4 +38,25 @@ void m3g_scale2x(const uint8_t *rgba, int w, int h, uint8_t *out)
             memcpy(out + ((size_t)(2 * y + 1) * (size_t)(2 * w) + (size_t)(2 * x + 1)) * 4, &o[3], 4);
         }
     }
+}
+
+uint8_t *m3g_scale_times(const uint8_t *rgba, int w, int h, int factor)
+{
+    uint8_t *cur = (uint8_t *)malloc((size_t)w * (size_t)h * 4), *next;
+    if (!cur) {
+        return NULL;
+    }
+    memcpy(cur, rgba, (size_t)w * (size_t)h * 4);
+    for (; factor > 1; factor /= 2, w *= 2, h *= 2) {
+        next = (uint8_t *)malloc((size_t)w * (size_t)h * 16);
+        if (next) {
+            m3g_scale2x(cur, w, h, next);
+        }
+        free(cur);
+        if (!next) {
+            return NULL;
+        }
+        cur = next;
+    }
+    return cur;
 }

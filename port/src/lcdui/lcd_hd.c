@@ -7,7 +7,8 @@
  * gives the names "NN" (two digits at least: 07); the next ones "<file>_NN"; a stand-alone PNG entry gives its
  * path with '/' turned into '_'. With --hd <folder>, the file "<name>_scale2x.png" or "<name>.png" is used if it
  * is exactly twice the size of the original; otherwise the image is enlarged with Scale2x (--scale2x 1) or by
- * copying pixels. Source: PNG specification (signature, chunk layout); Scale2x (AdvMAME2x), shared with the M3G
+ * copying pixels. At scale 4 Scale2x is applied once more to the HD file, or twice to the original (Scale4x).
+ * Source: PNG specification (signature, chunk layout); Scale2x (AdvMAME2x), shared with the M3G
  * module. Reliability: certain.
  */
 #include "lcdui.h"
@@ -129,7 +130,7 @@ static uint8_t *load_hd(const char *name, const char *suffix, int w, int h)
 	return px;
 }
 
-/* Copies RGBA bytes into the surface as 0xAARRGGBB, enlarging by `rep` (1 or 2) through pixel copies. */
+/* Copies RGBA bytes into the surface as 0xAARRGGBB, enlarging by `rep` (1, 2 or 4) through pixel copies. */
 static void store(LcdSurface *out, const uint8_t *rgba, int pw, int ph, int rep)
 {
 	int ow = pw * rep;
@@ -140,18 +141,21 @@ static void store(LcdSurface *out, const uint8_t *rgba, int pw, int ph, int rep)
 		}
 }
 
-static uint8_t *hd_pixels(const uint8_t *png, size_t len, const uint8_t *rgba, int w, int h)
+/* Pixels at k (2 or 4) times the original, or NULL: the HD file (2x), else the original, then Scale2x up to k
+ * (Scale4x at 4); with --scale2x 0 only the HD file, and *f tells its factor (1: none, 2: the file). */
+static uint8_t *hd_pixels(const uint8_t *png, size_t len, const uint8_t *rgba, int w, int h, int k, int *f)
 {
 	const char *name = lcd_cfg.hd_dir ? find_name(png, len) : NULL;
-	uint8_t *px = NULL;
+	uint8_t *px = NULL, *out;
 	if (name && !(px = load_hd(name, "_scale2x", w, h)))
 		px = load_hd(name, "", w, h);
-	if (px || !lcd_cfg.scale2x)
+	*f = px ? 2 : 1;
+	if (!lcd_cfg.scale2x)
 		return px;
-	px = malloc((size_t)w * (size_t)h * 16);
-	if (px)
-		m3g_scale2x(rgba, w, h, px);
-	return px;
+	out = px ? m3g_scale_times(px, 2 * w, 2 * h, k / 2) : m3g_scale_times(rgba, w, h, k);
+	free(px);
+	*f = out ? k : 1;
+	return out;
 }
 
 int lcd_hd_image(const uint8_t *png, size_t len, LcdSurface *out)
@@ -164,11 +168,12 @@ int lcd_hd_image(const uint8_t *png, size_t len, LcdSurface *out)
 		free(rgba);
 		return -1;
 	}
-	uint8_t *hd = lcd_cfg.scale == 2 ? hd_pixels(png, len, rgba, w, h) : NULL;
+	int k = lcd_cfg.scale, f = 1;
+	uint8_t *hd = k >= 2 ? hd_pixels(png, len, rgba, w, h, k, &f) : NULL;
 	if (hd)
-		store(out, hd, 2 * w, 2 * h, 1);
+		store(out, hd, f * w, f * h, k / f);
 	else
-		store(out, rgba, w, h, lcd_cfg.scale);
+		store(out, rgba, w, h, k);
 	free(hd);
 	free(rgba);
 	return 0;

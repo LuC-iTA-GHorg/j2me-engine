@@ -174,8 +174,8 @@ int dump_textures(const M3GFile *f, const char *outdir, const char *hd_dir)
         if (im->o.type != M3G_T_IMAGE2D) continue;
         snprintf(path, sizeof path, "%s/tex_%03u_%dx%d.png", outdir, i, im->width, im->height);
         m3g_png_write(path, im->rgba, im->width, im->height);
-        calc = m3g_image_hd_pixels(im, NULL, &w, &h, &scratch);
-        file = m3g_image_hd_pixels(im, hd_dir, &w2, &h2, &from_file);
+        calc = m3g_image_hd_pixels(im, NULL, 2, &w, &h, &scratch);
+        file = m3g_image_hd_pixels(im, hd_dir, 2, &w2, &h2, &from_file);
         printf("#%-3u %dx%d palette-free rgba: HD file %s", i, im->width, im->height, from_file ? "found" : "missing");
         if (from_file) printf(", Scale2x of the original %s the file", memcmp(calc, file, (size_t)w * (size_t)h * 4) ? "DIFFERS from" : "equals");
         printf("\n");

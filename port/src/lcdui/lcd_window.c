@@ -2,8 +2,9 @@
  * lcd_window.c - the SDL2 window: a streaming texture with the screen surface (lcd_screen, at the HD scale),
  * shown at the largest integer multiple of the logical screen size that fits the window (black bars around),
  * F11 between window and full screen (desktop resolution), and the SDL events turned into phone key events.
- * When the integer factor is not a multiple of the HD scale (factor 3 of a 2x target) the texture is filtered
- * linearly, otherwise pixels are copied (nearest). Reliability: certain (own design, SDL 2.0.12+ API).
+ * When the integer factor is not a multiple of the HD scale (factor 3 of a 2x target, 2 or 3 of a 4x target) the
+ * texture is filtered linearly, otherwise pixels are copied (nearest): a 4x target shown smaller is averaged down,
+ * which smooths the edges of fills, lines and enlarged images. Reliability: certain (own design, SDL 2.0.12+ API).
  */
 #include "lcdui.h"
 #include "jio.h"
