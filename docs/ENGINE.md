@@ -233,7 +233,7 @@ the static initializer driver `init`.
   `init` (ConstantValue fields, then `<clinit>`). An exception in `<clinit>` marks the class failed and
   propagates. A class does not check itself, since it is already initialized when its code runs.
 - **Direct calls.** `invokestatic`, `invokespecial`, and `invokevirtual` of a private or final method or of
-  a method of a final class are plain C calls.
+  a method of a final class are plain C calls; `super.m()` into a runtime class is looked up once (`rt_special_fn`).
 - **Virtual and interface calls** go through a call site with a monomorphic inline cache:
 
 ```c

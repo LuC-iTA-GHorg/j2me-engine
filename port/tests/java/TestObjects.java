@@ -1,4 +1,4 @@
-// Objects: virtual and interface dispatch, super calls, abstract classes, static initialization order on first
+// Objects: virtual and interface dispatch, super calls (also to a runtime class), abstract classes, static initialization order on first
 // use, field hiding, private methods, instanceof / checkcast, long and double locals and fields, and a
 // garbage-collection stress (many short-lived strings while long-lived objects must survive).
 public class TestObjects {
@@ -141,9 +141,28 @@ public class TestObjects {
         System.out.println(keep.area());
     }
 
+    // super.m() of a class of the runtime (invokespecial of java/lang/Object.equals, looked up at run time)
+    static class Plain {
+        public boolean equals(Object o) {
+            return false;
+        }
+
+        boolean same(Object o) {
+            return super.equals(o);
+        }
+    }
+
+    static void superOfRuntime() {
+        Plain p = new Plain();
+        System.out.println(p.equals(p));
+        System.out.println(p.same(p));
+        System.out.println(p.same(new Plain()));
+    }
+
     public static void main(String[] args) {
         dispatch();
         statics();
         gcStress();
+        superOfRuntime();
     }
 }
