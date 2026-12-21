@@ -22,7 +22,7 @@ M3G classes.
 | `lcd_graphics.c`, `lcd_raster.c` | `Graphics` and the pixel operations behind it |
 | `lcd_image.c`, `lcd_hd.c` | `Image` (PNG decoding, mutable images) and the HD replacements |
 | `lcd_font.c`, `lcd_glyphs.c` | `Font` and the built-in bitmap font |
-| `lcd_keys.c` | key codes, PC mapping, `getGameAction`/`getKeyCode`/`getKeyName` |
+| `lcd_keys.c` | key codes, PC mapping, `getGameAction`/`getKeyCode` |
 | `lcd_mouse.c` | the mouse turned into phone keys |
 | `lcd_soft.c` | the "yes" and "no" keys: which soft key labels are on screen |
 | `lcd_icon.c` | window icon: the icon of the JAR enlarged to 64 px, unless the executable has its own (below) |
@@ -94,9 +94,7 @@ seconds later if the game thread does not end.
 Key codes are those of a Nokia phone: digits `'0'..'9'` (48–57), `*` (42), `#` (35), arrows −1 up, −2 down, −3 left,
 −4 right, −5 select (centre of the joystick), −6 left soft key, −7 right soft key, −8 clear. `getGameAction` maps
 2/4/6/8 and the arrows to UP/LEFT/RIGHT/DOWN, 5 and select to FIRE, 7/9/`*`/`#` to GAME_A..D, and returns 0 for any
-other key, as Nokia phones do. `getKeyCode` returns the arrow or select code of an action. `getKeyName` (the
-names are left to the device) gives the label of the key: `"0"`..`"9"`, `"*"`, `"#"`, `"Up"`, `"Down"`, `"Left"`, `"Right"`,
-`"Select"`, `"Soft1"`, `"Soft2"`, `"Clear"`; any other code throws `IllegalArgumentException`.
+other key, as Nokia phones do. `getKeyCode` returns the arrow or select code of an action.
 
 | PC key | Phone key | Why |
 |---|---|---|
@@ -139,14 +137,13 @@ Checked screen by screen on Tower Bloxx: `research/mouse/README.md` of the game 
 
 The screen is an ARGB surface (`LcdSurface`) of `--hd-scale` × the logical size: 960×1280 for a 240×320 game. Every
 `Graphics` works in logical coordinates and draws on its target at that scale, so lines and rectangles are crisp
-blocks of 4×4 (or 2×2) pixels and images and text can use the extra resolution. Implemented: colour, `fillRect`, `fillTriangle` (a
-pixel is filled when its centre is inside, right and bottom edges excluded, as `java.awt` `fillPolygon`), `drawRect`
-(covers w+1 × h+1 pixels), `drawLine` (Bresenham; `DOTTED` stroke draws every other pixel), `translate`, `setClip`, `clipRect`,
+blocks of 4×4 (or 2×2) pixels and images and text can use the extra resolution. Implemented: colour, `fillRect`, `drawRect` (covers
+w+1 × h+1 pixels), `drawLine` (Bresenham; `DOTTED` stroke draws every other pixel), `translate`, `setClip`, `clipRect`,
 `drawImage` with all valid anchors (others throw `IllegalArgumentException`), `drawString`, `drawChar`, alpha
 blending of images. Mutable images (`Image.createImage(w, h)`) have their own surface at the same scale and their own
 `Graphics`. `drawRegion` supports the 8 transforms (`lcd_region.c`); Nokia `DirectGraphics.drawImage` turns its flips and
 rotations into one of them (`lcd_nokia.c`; only that method of `DirectGraphics` is provided). Not implemented, because the games ported so far
-do not call them: `drawRGB`, arcs, `copyArea`, and drawing of high-level screens (section 10).
+do not call them: `drawRGB`, arcs, triangles, `copyArea`, and drawing of high-level screens (section 10).
 
 The window shows the surface through a streaming texture, centred with the largest integer zoom that fits;
 nearest-neighbour filtering when the zoom is a multiple of the HD scale, linear otherwise. A 4× surface in a smaller
@@ -176,9 +173,8 @@ from unknown bytes) have no name and use Scale2x.
 `Font` uses a built-in bitmap font of the engine's own design (`lcd_glyphs.c`, under the engine's licence): glyphs 12
 rows high with the baseline at row 10, ASCII 32–126 and Latin-1 160–255 (accented letters composed from a base
 letter and a mark), `?` for anything else. At HD scale the glyphs are refined with the Scale2x rule (twice at scale 4); bold adds one
-pixel of width; italic is drawn upright; underline is a line under the baseline. `Font.getFont(int)`
-gives the default font for both `FONT_STATIC_TEXT` and `FONT_INPUT_TEXT` (other values throw
-`IllegalArgumentException`). Line metrics follow the phones of the target size (screens below 220 pixels use the smaller set):
+pixel of width; italic is drawn upright; underline is a line under the baseline. Line metrics follow the phones of
+the target size (screens below 220 pixels use the smaller set):
 
 | Size | Proportional (≥220 / <220): height, baseline | Monospace (≥220 / <220): height, baseline, advance |
 |---|---|---|

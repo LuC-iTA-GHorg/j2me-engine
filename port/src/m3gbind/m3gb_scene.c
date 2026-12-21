@@ -1,11 +1,9 @@
 /*
  * m3gb_scene.c - methods of Object3D, Mesh, Appearance, Texture2D, Camera and Background, and the constructors of
- * Camera, Background, Image2D(format, width, height) and Texture2D(Image2D), on the objects of the M3G module.
+ * Camera and Background, on the objects of the M3G module.
  * Source: JSR-184 API (method contracts, constant values: Camera.GENERIC 48, PARALLEL 49, PERSPECTIVE 50; Texture2D
- * FUNC_ADD..FUNC_REPLACE 224..228, WRAP_CLAMP 240, WRAP_REPEAT 241; Image2D ALPHA..RGBA 96..100; IllegalArgumentException
- * for an invalid format or size, and for a texture image whose sides are not powers of two up to maxTextureDimension).
- * Reliability: certain for what the methods do, except maxTextureDimension: 256, the minimum the specification allows
- * (own choice); see docs/M3G.md for the parts of the API that are not provided.
+ * FUNC_ADD..FUNC_REPLACE 224..228, WRAP_CLAMP 240, WRAP_REPEAT 241). Reliability: certain for what the methods do;
+ * see docs/M3G.md for the parts of the API that are not provided.
  */
 #include "m3gbind.h"
 
@@ -152,37 +150,3 @@ const RtMethod m3gb_background_methods[] = {
 	M("setColorClearEnable", "(Z)V", bg_color_clear), M("setDepthClearEnable", "(Z)V", bg_depth_clear),
 };
 _Static_assert(sizeof(m3gb_background_methods) / sizeof(m3gb_background_methods[0]) == M3GB_N_BACKGROUND, "method count");
-
-/* ---------------------------------------------------------------- Image2D and Texture2D made by the game */
-
-/* Largest texture side accepted by Texture2D: 256, the minimum maxTextureDimension of the specification. */
-#define MAX_TEXTURE 256
-
-void javax_microedition_m3g_Image2D__init__III(jref self, jint format, jint width, jint height)
-{
-	if (format < M3G_IMG_ALPHA || format > M3G_IMG_RGBA || width <= 0 || height <= 0) {
-		IAE("Image2D");
-		return;
-	}
-	M3GB_OBJ(self)->obj = (M3GObject *)m3g_image_create(format, width, height);
-	if (!M3GB_OBJ(self)->obj)
-		rt_throw_new(&java_lang_OutOfMemoryError__class, "Image2D");
-}
-
-static int power_of_two(int v) { return v > 0 && v <= MAX_TEXTURE && (v & (v - 1)) == 0; }
-
-void javax_microedition_m3g_Texture2D__init__Ljavax_microedition_m3g_Image2D_2(jref self, jref image)
-{
-	if (rt_nchk(image))
-		return;
-	M3GImage2D *im = (M3GImage2D *)m3gb_native(image, M3G_T_IMAGE2D);
-	if (!im || !power_of_two(im->width) || !power_of_two(im->height)) {
-		IAE("Texture2D image size");
-		return;
-	}
-	M3GB_OBJ(self)->obj = (M3GObject *)m3g_texture_create(im);
-	if (!M3GB_OBJ(self)->obj)
-		rt_throw_new(&java_lang_OutOfMemoryError__class, "Texture2D");
-	else
-		M3GB_OBJ(self)->link = image; /* the texture keeps its image alive */
-}

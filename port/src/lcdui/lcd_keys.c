@@ -102,17 +102,3 @@ jint lcd_key_code(jint action)
 		return 0;
 	}
 }
-
-/* MIDP 2.0 leaves the names to the device: these are our own, the label of the key on a phone keypad. */
-const char *lcd_key_name(jint key)
-{
-	static const char *const digits[] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
-	static const char *const nokia[] = {"Up", "Down", "Left", "Right", "Select", "Soft1", "Soft2", "Clear"};
-	if (key >= '0' && key <= '9')
-		return digits[key - '0'];
-	if (key == LCD_KEY_STAR)
-		return "*";
-	if (key == LCD_KEY_POUND)
-		return "#";
-	return key >= LCD_KEY_CLEAR && key <= LCD_KEY_UP ? nokia[-key - 1] : NULL;
-}

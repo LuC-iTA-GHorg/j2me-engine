@@ -1,6 +1,6 @@
 /*
  * lcd_graphics.c - javax.microedition.lcdui.Graphics: colour, translation, clip, stroke, font, rectangles,
- * triangles, lines, images with anchors and strings (drawn by lcd_font.c). The target is an LcdSurface: the screen or a
+ * lines, images with anchors and strings (drawn by lcd_font.c). The target is an LcdSurface: the screen or a
  * mutable Image. Source: MIDP 2.0 Graphics (drawRect covers w+1 x h+1 pixels, fillRect w x h, anchors, clip
  * relative to the translation, IllegalArgumentException for bad anchors). Reliability: certain.
  */
@@ -108,15 +108,6 @@ void javax_microedition_lcdui_Graphics_fillRect__IIII(jref g, jint x, jint y, ji
 	lcd_fill(GR(g)->target, &c, x + GR(g)->tx, y + GR(g)->ty, w, h, argb(g));
 }
 
-void javax_microedition_lcdui_Graphics_fillTriangle__IIIIII(jref g, jint x1, jint y1, jint x2, jint y2, jint x3, jint y3)
-{
-	LcdClip c;
-	jint tx = GR(g)->tx, ty = GR(g)->ty;
-	int xs[3] = {x1 + tx, x2 + tx, x3 + tx}, ys[3] = {y1 + ty, y2 + ty, y3 + ty};
-	lcd_graphics_clip(g, &c);
-	lcd_triangle(GR(g)->target, &c, xs, ys, argb(g));
-}
-
 void javax_microedition_lcdui_Graphics_drawLine__IIII(jref g, jint x0, jint y0, jint x1, jint y1)
 {
 	LcdClip c;
@@ -197,7 +188,6 @@ void javax_microedition_lcdui_Graphics_drawChar__CIII(jref g, jint ch, jint x, j
 
 static const RtMethod graphics_methods[] = {
 	M("fillRect", "(IIII)V", javax_microedition_lcdui_Graphics_fillRect__IIII),
-	M("fillTriangle", "(IIIIII)V", javax_microedition_lcdui_Graphics_fillTriangle__IIIIII),
 	M("drawRect", "(IIII)V", javax_microedition_lcdui_Graphics_drawRect__IIII),
 	M("drawLine", "(IIII)V", javax_microedition_lcdui_Graphics_drawLine__IIII),
 	M("setColor", "(I)V", javax_microedition_lcdui_Graphics_setColor__I),

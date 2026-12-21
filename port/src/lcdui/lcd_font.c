@@ -146,17 +146,6 @@ jref javax_microedition_lcdui_Font_getFont__III(jint face, jint style, jint size
 }
 
 jref javax_microedition_lcdui_Font_getDefaultFont__(void) { return javax_microedition_lcdui_Font_getFont__III(FACE_SYSTEM, 0, SIZE_MEDIUM); }
-
-/* MIDP 2.0: FONT_STATIC_TEXT (0) and FONT_INPUT_TEXT (1) select the font of those items; any other value is an
- * IllegalArgumentException. Both are the default font here, as no item draws with a font of its own. */
-jref javax_microedition_lcdui_Font_getFont__I(jint specifier)
-{
-	if (specifier != 0 && specifier != 1) {
-		rt_throw_new(&java_lang_IllegalArgumentException__class, "font specifier");
-		return NULL;
-	}
-	return javax_microedition_lcdui_Font_getDefaultFont__();
-}
 jint javax_microedition_lcdui_Font_getHeight__(jref self) { return lcd_font_height(self); }
 jint javax_microedition_lcdui_Font_getBaselinePosition__(jref self) { return lcd_font_baseline(self); }
 jint javax_microedition_lcdui_Font_getFace__(jref self) { return FT(self)->face; }

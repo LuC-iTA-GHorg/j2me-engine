@@ -393,7 +393,6 @@ outside the repository (`%TEMP%`, or `-Work`):
 - `port/tests/run-device-tests.ps1 -Jdk <JDK> -MidpApi <jar> [-Sdl2 <folder>]`: Java programs of
   `port/tests/device/`, translated, run and compared with hand-written `.expected` files; the record store test
   runs twice on one data folder to show that saves are read again; `LcduiTest` draws on mutable images (fonts,
-  clip and translation, anchors, the eight `drawRegion` transforms, `getRGB`); `NokiaTest` the flips and rotations of `DirectGraphics.drawImage`
-  and the M3G constructors `Image2D(format, w, h)` and `Texture2D(Image2D)`; `MidpApiTest` `Font.getFont(int)`,
-  `fillTriangle`, `getKeyName`, `StringBuffer.append(boolean)` and `RuntimeException()`. `-MidpApi` is any jar with the
+  clip and translation, anchors, the eight `drawRegion` transforms, `getRGB`); `NokiaTest` the flips and rotations of
+  `DirectGraphics.drawImage`. `-MidpApi` is any jar with the
   `javax.microedition` classes (javac only).

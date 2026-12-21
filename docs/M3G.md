@@ -117,8 +117,6 @@ top of this module. Provided: every member that `j2c --list-externals` reports f
 | `Texture2D.setBlending`, `setWrapping` | the setters of `m3g.h`; values outside the constants: `IllegalArgumentException` |
 | `Camera()`, `setPerspective`, `getProjection` | `m3g_camera_create`, `_set_perspective`, `m3g_camera_projection`; returns the type |
 | `Background()`, `setColorClearEnable`, `setDepthClearEnable` | `m3g_background_create`, the two flags |
-| `Image2D(format, width, height)` | `m3g_image_create`: opaque white pixels; `IllegalArgumentException` for a bad format or size |
-| `Texture2D(Image2D)` | `m3g_texture_create` with the API defaults; sides must be powers of two up to 256 (the minimum `maxTextureDimension`) |
 | `Transform` | a 4x4 matrix (`m3g_math.c`): `set`, `setIdentity`, `invert`, `transform(float[])`, `postRotate`, `postTranslate` |
 | `Graphics3D` `bindTarget`, `clear`, `setCamera`, `render`, `releaseTarget` | lcdui surface ([LCDUI.md](LCDUI.md), §8), `m3g_*` calls |
 | `Graphics3D.resetLights` | nothing to do: lights are not provided |
@@ -130,9 +128,8 @@ round(t * 255), the byte of the file format; blending outside ALPHA..REPLACE or 
 **Objects under the GC.** Every `Object3D` is a wrapper `{holder, link, link_cm, obj}`. The objects of a loaded file belong to its
 `M3GFile`; a hidden holder object owns the file and an `Object3D[]` with one wrapper per object, made on first use, so a
 native object always gives the same Java object (`==`, `Hashtable` keys). Every wrapper points to its holder: the file is
-freed by the holder's finalizer when no wrapper of it is reachable. `Camera`, `Background`, `CompositingMode`, `Image2D` and `Texture2D`
-made with `new` own their native object and free it in the finalizer. `link` keeps alive an object set by the API (`setMaterial`,
-the image of a new `Texture2D`); `Graphics3D`
+freed by the holder's finalizer when no wrapper of it is reachable. `Camera`, `Background` and `CompositingMode` made with `new` own their
+native object and free it in the finalizer. `link` keeps alive an object set by the API (`setMaterial`); `Graphics3D`
 keeps the bound `Graphics` and the current `Camera`.
 
 **Not provided** (the target game does not use them): `Image2D` as a render target, `setViewport`, lights, picking,
