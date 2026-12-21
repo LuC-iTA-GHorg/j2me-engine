@@ -8,6 +8,7 @@
  */
 #include "lcdui.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -97,6 +98,33 @@ void lcd_line(LcdSurface *s, const LcdClip *c, int x0, int y0, int x1, int y1, u
 			err += dx;
 			y0 += sy;
 		}
+	}
+}
+
+/* A pixel is filled when its centre lies inside the triangle, left and top edges included, right and bottom
+ * edges excluded (the rule of java.awt fillPolygon); a triangle with no area fills nothing. */
+void lcd_triangle(LcdSurface *s, const LcdClip *c, const int *xs, const int *ys, uint32_t argb)
+{
+	int top = ys[0] < ys[1] ? ys[0] : ys[1], bot = ys[0] > ys[1] ? ys[0] : ys[1];
+	top = ys[2] < top ? ys[2] : top;
+	bot = ys[2] > bot ? ys[2] : bot;
+	if (top < c->y0)
+		top = c->y0;
+	if (bot > c->y1)
+		bot = c->y1;
+	for (int y = top; y < bot; y++) {
+		double yc = y + 0.5, cut[3];
+		int n = 0;
+		for (int i = 0; i < 3; i++) {
+			int a = i, b = (i + 1) % 3;
+			if ((yc >= ys[a] && yc < ys[b]) || (yc >= ys[b] && yc < ys[a]))
+				cut[n++] = xs[a] + (yc - ys[a]) * (xs[b] - xs[a]) / (double)(ys[b] - ys[a]);
+		}
+		if (n != 2)
+			continue;
+		double l = cut[0] < cut[1] ? cut[0] : cut[1], r = cut[0] < cut[1] ? cut[1] : cut[0];
+		int x0 = (int)ceil(l - 0.5), x1 = (int)ceil(r - 0.5);
+		lcd_fill(s, c, x0, y, x1 - x0, 1, argb);
 	}
 }
 

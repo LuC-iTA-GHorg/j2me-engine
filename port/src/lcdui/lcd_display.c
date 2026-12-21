@@ -3,7 +3,7 @@
  * com.nokia.mid.ui.FullCanvas. A Canvas reports the whole logical screen (lcd_cfg) in both normal and full
  * screen mode: the runtime draws no title or soft key bar, games that use commands on a plain Canvas would need
  * one (none so far). Commands keep their label, type and priority for the game to read.
- * Source: MIDP 2.0 (Display, Displayable, Canvas: repaint, serviceRepaints, getGameAction, getKeyCode, default
+ * Source: MIDP 2.0 (Display, Displayable, Canvas: repaint, serviceRepaints, getGameAction, getKeyCode, getKeyName, default
  * event methods that do nothing); Nokia UI API (FullCanvas: full screen, soft keys delivered as key codes).
  * Reliability: certain.
  */
@@ -77,6 +77,18 @@ void javax_microedition_lcdui_Canvas_serviceRepaints__(jref self)
 
 jint javax_microedition_lcdui_Canvas_getGameAction__I(jref self, jint key) { (void)self; return lcd_game_action(key); }
 jint javax_microedition_lcdui_Canvas_getKeyCode__I(jref self, jint action) { (void)self; return lcd_key_code(action); }
+
+jref javax_microedition_lcdui_Canvas_getKeyName__I(jref self, jint key)
+{
+	const char *name = lcd_key_name(key);
+	(void)self;
+	if (!name) {
+		rt_throw_new(&java_lang_IllegalArgumentException__class, "key code");
+		return NULL;
+	}
+	return rt_string_from_utf8(name);
+}
+
 void javax_microedition_lcdui_Canvas_setFullScreenMode__Z(jref self, jint on) { CV(self)->full_screen = on; }
 static jint canvas_true(jref self) { (void)self; return 1; }
 static jint canvas_false(jref self) { (void)self; return 0; }
@@ -89,6 +101,7 @@ static const RtMethod canvas_methods[] = {
 	M("serviceRepaints", "()V", javax_microedition_lcdui_Canvas_serviceRepaints__),
 	M("getGameAction", "(I)I", javax_microedition_lcdui_Canvas_getGameAction__I),
 	M("getKeyCode", "(I)I", javax_microedition_lcdui_Canvas_getKeyCode__I),
+	M("getKeyName", "(I)Ljava/lang/String;", javax_microedition_lcdui_Canvas_getKeyName__I),
 	M("setFullScreenMode", "(Z)V", javax_microedition_lcdui_Canvas_setFullScreenMode__Z),
 	M("isDoubleBuffered", "()Z", canvas_true), M("hasRepeatEvents", "()Z", canvas_true),
 	M("hasPointerEvents", "()Z", canvas_false), M("hasPointerMotionEvents", "()Z", canvas_false),
