@@ -45,7 +45,7 @@ settings.
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--screen WxH` | logical screen size reported by `getWidth`/`getHeight` | `240x320` |
+| `--screen WxH` | logical screen size reported by `getWidth`/`getHeight` | that of the manifest, or `240x320` |
 | `--hd-scale 1\|2\|4` | pixels per logical pixel of the drawing target (4: images Scale4x, section 6) | `4` |
 | `--window-scale N` | initial window size in multiples of the logical size | `2` |
 | `--fullscreen 0\|1` | start in full screen (F11 toggles) | `0` |
@@ -57,9 +57,10 @@ settings.
 | `--letter-keys 0\|1` | the PC letters A–Z are the digit keys of the phone keypad (section 4) | `1` |
 | `--script <file>` | test script (section 9) | none |
 
-**Screen size.** A MIDP 1.0 game that draws on a Nokia `FullCanvas` has no fixed size in its bytecode or manifest: it
-asks `getWidth`/`getHeight` and lays itself out. 240×320 is the size of the common phones of the time with that
-layout and of the emulator used for comparisons; any other size can be set with `--screen`.
+**Screen size.** A game that asks `getWidth`/`getHeight` lays itself out on any screen: it gets 240×320, the size of the common
+phones of the time and of the emulator used for comparisons. A game drawn for one fixed size says it in its manifest with
+`Nokia-MIDlet-Original-Display-Size: 176,208` (phones with a larger screen enlarge it): that is the default size then, so the
+picture fills the window. `--screen` sets any other size and wins over both.
 
 ## 3. Loop architecture
 

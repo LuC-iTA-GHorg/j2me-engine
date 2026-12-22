@@ -1,6 +1,7 @@
 /*
  * lcd_config.c - options of the lcdui module, read from the command line through rt_option ("--name value"):
- *   --screen WxH        logical screen size reported to the game (default 240x320)
+ *   --screen WxH        logical screen size reported to the game (default: Nokia-MIDlet-Original-Display-Size of the
+ *                      manifest, else 240x320)
  *   --hd-scale 1|2|4    pixels per logical pixel of the drawing target (default 4: Scale4x images; 2: Scale2x)
  *   --window-scale N    initial window size in multiples of the logical size (default 2)
  *   --fullscreen 0|1    start in full screen (F11 toggles; default 0)
@@ -16,6 +17,8 @@
  * Reliability: certain (own design).
  */
 #include "lcdui.h"
+#include "jio.h"
+#include "manifest.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,19 +42,40 @@ static int int_option(const char *name, int *out, int lo, int hi)
 	return 0;
 }
 
+/* Sets the logical screen size from "W<sep>H"; returns 0 if the text is no valid size. */
+static int set_screen(const char *text, char sep)
+{
+	int w, h;
+	char mid, extra;
+	if (sscanf(text, "%d %c %d %c", &w, &mid, &h, &extra) != 3 || mid != sep || w < 16 || h < 16 || w > 2048 || h > 2048)
+		return 0;
+	lcd_cfg.width = w;
+	lcd_cfg.height = h;
+	return 1;
+}
+
+/* Nokia-MIDlet-Original-Display-Size "W,H": the screen a game with a fixed layout was drawn for. A phone with a larger
+ * screen enlarges it (to Nokia-MIDlet-Target-Display-Size), as the window does here. Reliability: probable, no Nokia document
+ * at hand; the one known game with the attribute draws exactly that size (constants in its bytecode). */
+static void screen_from_manifest(void)
+{
+	char text[32];
+	size_t size = 0;
+	char *m = (char *)rt_resource_bytes("META-INF/MANIFEST.MF", &size);
+	if (m && manifest_value(m, size, "Nokia-MIDlet-Original-Display-Size", text, sizeof text) > 0)
+		set_screen(text, ',');
+	free(m);
+}
+
 static int screen_option(void)
 {
 	const char *v = rt_option("screen");
-	int w, h;
-	char extra;
 	if (!v)
-		return 0;
-	if (sscanf(v, "%dx%d%c", &w, &h, &extra) != 2 || w < 16 || h < 16 || w > 2048 || h > 2048) {
+		return screen_from_manifest(), 0;
+	if (!set_screen(v, 'x')) {
 		fprintf(stderr, "lcdui: --screen must be WIDTHxHEIGHT, for example 240x320\n");
 		return -1;
 	}
-	lcd_cfg.width = w;
-	lcd_cfg.height = h;
 	return 0;
 }
 
