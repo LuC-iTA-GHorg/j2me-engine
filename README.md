@@ -62,8 +62,9 @@ computer and compiles it into `build\<GAME_NAME>.exe`, with `SDL2.dll` and the J
 resources made from the JAR: the manifest's icon as a `.ico` of 16 to 256 pixels, version information (game name,
 vendor and version, the port's `GAME_VERSION` and `GAME_COPYRIGHT`, a statement that the port is unofficial) and an
 `asInvoker` manifest; `port\tools\j2sf2` puts next to it the SoundFont with only the samples the game plays (3.5 MB
-instead of 32 for *Tower Bloxx*). `tools\make_dist.bat` collects what is needed to play in `dist\`. `build\` and `dist\` contain
-files derived from the game: they are never committed or published.
+instead of 32 for *Tower Bloxx*). Only these files are needed to play (executable, JAR, `SDL2.dll`, SoundFont): the last
+message of `build.bat` lists them, so the player can move them elsewhere and delete the rest; `tools\make_dist.bat` collects
+them in `dist\`. `build\` and `dist\` contain files derived from the game: they are never committed or published.
 
 ## Running
 

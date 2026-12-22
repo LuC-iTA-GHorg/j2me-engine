@@ -19,6 +19,7 @@ rem A game build translates the JAR into build\gen with j2c, compiles it with th
 rem the icon of the JAR enlarged and version information, see port\tools\j2icon) and, only when everything worked, puts in
 rem build\ GAME_NAME.exe, GAME_NAME.jar (the JAR), SDL2.dll and the SoundFont of J2ME_TOOLS\soundfont, if it is there,
 rem with only the samples that the music of the JAR plays (port\tools\j2sf2). The generated C is never committed.
+rem These files are all that is needed to play: the last message lists them (:what_to_keep).
 rem Delayed expansion stays off: it would drop the "!" of a path. In ( ) blocks quote the paths: they may have a ")".
 setlocal DisableDelayedExpansion
 set "ENGINE=%~dp0"
@@ -62,6 +63,7 @@ if defined GAME_NAME set "RESULT=%OUT%\%GAME_NAME%.exe"
 call %STEP% || goto :error
 echo.
 echo OK: "%RESULT%"
+if defined GAME_NAME call :what_to_keep
 exit /b 0
 
 :error
@@ -155,6 +157,20 @@ copy /y "%NEW%\%GAME_NAME%.exe" "%OUT%\" >nul || ( echo Close the game first: %G
 copy /y "%GAME_JAR%" "%NEW%\%GAME_NAME%.jar" >nul || exit /b 1
 if exist "%OUT%\*.jar" del /q "%OUT%\*.jar"
 copy /y "%NEW%\*" "%OUT%\" >nul || exit /b 1
+exit /b 0
+
+rem ---- what the player needs out of build\: all the rest, the port and the tools included, only served to build it
+:what_to_keep
+set "FILES="%GAME_NAME%.exe" "%GAME_NAME%.jar" "SDL2.dll" "GeneralUser-GS.sf2""
+set "COUNT=0"
+for %%F in (%FILES%) do if exist "%OUT%\%%~F" set /a COUNT+=1
+echo.
+echo To play you only need these %COUNT% files of "%OUT%":
+for %%F in (%FILES%) do if exist "%OUT%\%%~F" echo     %%~F
+echo Keep them together. You can move them to any folder and delete all the rest: the other files of build\, this
+echo port and its build tools. To build again you would have to get the port and the tools again.
+echo Your saved games are in another folder and are not lost. One of the files is your copy of the game: do not share it.
+if defined USE_MSVC echo Built with Visual Studio: another PC also needs the "Microsoft Visual C++ Redistributable" ^(x64^).
 exit /b 0
 
 rem ---- port\tests: Java test classes translated and compared with the output of java (needs a JDK)
