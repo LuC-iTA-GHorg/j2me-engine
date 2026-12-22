@@ -150,7 +150,11 @@ if exist "%OUT%\game\res" rmdir /s /q "%OUT%\game\res"
 set EXTRA_ARGS="-DENGINE_PORT=%PORT:\=/%" "-DGAME_NAME=%GAME_NAME%" "-DGAME_GEN=%OUT:\=/%/gen" "-DGAME_OUT=%NEW:\=/%" "-DGAME_JAR=%GAME_JAR:\=/%"
 set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_VERSION=%GAME_VERSION%" "-DGAME_COPYRIGHT=%GAME_COPYRIGHT%" "-DGAME_SCREEN=%GAME_SCREEN%"
 set "FONT=%J2ME_TOOLS%\soundfont\GeneralUser-GS.sf2"
-if exist "%FONT%" if not "%GAME_MUSIC%"=="none" set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_SOUNDFONT=%FONT:\=/%"
+if not exist "%FONT%" set "FONT="
+if "%GAME_MUSIC%"=="none" set "FONT="
+rem Always passed, also empty: CMake would keep the value of an earlier build
+if defined FONT set "FONT=%FONT:\=/%"
+set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_SOUNDFONT=%FONT%"
 call :cmake_build "%PORT%\cmake\game" "%OUT%\game" game || exit /b 1
 if not exist "%NEW%\%GAME_NAME%.exe" ( echo %GAME_NAME%.exe was not produced & exit /b 1 )
 rem The program opens the first JAR next to it: exactly one stays there. First the executable: if the game is running
