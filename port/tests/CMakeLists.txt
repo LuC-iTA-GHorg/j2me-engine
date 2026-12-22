@@ -3,6 +3,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(j2me_tests C)
 
+include(${ENGINE_PORT}/cmake/release.cmake)
 add_subdirectory(${ENGINE_PORT} engine)
 
 foreach(test ${TESTS})

@@ -3,7 +3,8 @@
  * same pixels written as a plain PNG (by m3g_png_encode) and as an Adam7 interlaced PNG (written below, with the
  * Up filter on odd rows of each pass, so the first row of a pass must not look at the pass before) decode to the
  * same RGBA; so do sizes smaller than the 8x8 Adam7 grid, where some passes are empty. A palette image with
- * 2-bit indices and tRNS checks the expansion of packed samples in the passes.
+ * 2-bit indices and tRNS checks the expansion of packed samples in the passes. The compressor of the writer is tested
+ * on its own with noise, copies at every distance and constant data.
  * Source: PNG specification (ISO/IEC 15948), section 8.2 (Adam7) and 9 (filters).
  */
 #include "check.h"
@@ -144,6 +145,36 @@ static void palette_case(void)
 	free(out), free(interlaced.d);
 }
 
+/* What m3g_zlib_compress writes is read back by the decoder, for sizes from nothing to several windows. */
+static void round_trip(const uint8_t *src, size_t n, size_t at_most)
+{
+	size_t len = 0;
+	uint8_t *z = m3g_zlib_compress(src, n, &len), *back = malloc(n + 1);
+	CHECK(z && len <= at_most && m3g_zlib_decompress(z, len, back, n) == 0 && !memcmp(src, back, n));
+	free(z), free(back);
+}
+
+static void compress_case(void)
+{
+	enum { N = 200000 };
+	uint8_t *src = malloc(N);
+	uint32_t seed = 1;
+	size_t i = 0;
+	while (i < N) { /* noise, and now and then a copy of 3 to 300 bytes from up to 40000 bytes before */
+		seed = seed * 1103515245u + 12345u;
+		size_t len = seed >> 28 == 0 ? 3 + (seed >> 8) % 298 : 1, back = 1 + (seed >> 4) % 40000;
+		for (size_t k = 0; k < len && i < N; k++, i++)
+			src[i] = len > 1 && back <= i ? src[i - back] : (uint8_t)(seed >> 16);
+	}
+	for (size_t n = 0; n < 300; n++)
+		round_trip(src, n, n + n / 8 + 16);
+	round_trip(src, 32768, 32768);
+	round_trip(src, N, N / 2);
+	memset(src, 7, N);
+	round_trip(src, N, N / 100);
+	free(src);
+}
+
 int main(void)
 {
 	rgba_case(13, 11);
@@ -151,5 +182,6 @@ int main(void)
 	rgba_case(3, 2);
 	rgba_case(8, 8);
 	palette_case();
+	compress_case();
 	return checks_report("png_test");
 }

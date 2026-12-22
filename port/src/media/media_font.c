@@ -68,13 +68,18 @@ static int search(void)
 			return 1;
 		fprintf(stderr, "j2me media: cannot load the SoundFont named by J2ME_SOUNDFONT\n");
 	}
+	exe_dir(dir, sizeof dir);
+	if (*dir) {
+		snprintf(path, sizeof path, "%s" FONT_NAME, dir);
+		if (try_load(path))
+			return 1;
+	}
 	const char *tools = getenv("J2ME_TOOLS");
 	if (tools && *tools) {
 		snprintf(path, sizeof path, "%s/soundfont/" FONT_NAME, tools);
 		if (try_load(path))
 			return 1;
 	}
-	exe_dir(dir, sizeof dir);
 	const char *bases[2] = {"", dir};
 	for (int b = 0; b < 2; b++)
 		for (int u = 0; u < 3; u++)

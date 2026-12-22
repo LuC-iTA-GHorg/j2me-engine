@@ -44,3 +44,20 @@ function(j2me_game_resources target jar version copyright)
         target_link_options(${target} PRIVATE /MANIFEST:NO) # the manifest comes from the resource script
     endif()
 endfunction()
+
+# <dir>/<file name of font>: the SoundFont with only the samples that the music of the JAR plays (j2sf2), or a copy of
+# it when the engine is built without TinySoundFont. It depends on the music of the game: never committed.
+function(j2me_game_soundfont target jar font dir)
+    get_filename_component(name "${font}" NAME)
+    set(out "${dir}/${name}")
+    if(TARGET j2sf2)
+        set(make_font j2sf2 "${jar}" "${font}" --out "${out}")
+        set(tool j2sf2)
+    else()
+        set(make_font ${CMAKE_COMMAND} -E copy "${font}" "${out}")
+        set(tool)
+    endif()
+    add_custom_command(OUTPUT "${out}" COMMAND ${make_font} DEPENDS ${tool} "${jar}" "${font}"
+        COMMENT "SoundFont of ${target}: the samples its music plays" VERBATIM)
+    add_custom_target(${target}_soundfont ALL DEPENDS "${out}")
+endfunction()

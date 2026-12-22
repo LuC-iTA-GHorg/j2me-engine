@@ -10,3 +10,8 @@ function(j2me_warnings target)
         target_link_libraries(${target} PRIVATE m)
     endif()
 endfunction()
+
+# Third-party code compiled unmodified: no warnings for this source file of the current folder.
+function(j2me_no_warnings file)
+    set_source_files_properties(${file} PROPERTIES COMPILE_OPTIONS $<IF:$<C_COMPILER_ID:MSVC>,/W0,-w>)
+endfunction()

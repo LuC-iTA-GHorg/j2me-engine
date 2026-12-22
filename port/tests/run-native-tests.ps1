@@ -1,7 +1,7 @@
 <#
 run-native-tests.ps1 - tests of the media, M3G and RMS modules that need no Java: the MIDI file reader, the sequencer
-and mixer (silent timing), the M3G loader checks, the PNG reader (plain and Adam7), the record store and its file
-format. Also builds midirender (MIDI to WAV).
+and mixer (silent timing), the M3G loader checks, the PNG reader (plain and Adam7) and writer, the SoundFont tool (j2sf2), the record store and its
+file format. Also builds midirender (MIDI to WAV).
 
   powershell -ExecutionPolicy Bypass -File port\tests\run-native-tests.ps1 [-Cmake <cmake.exe>] [-Work <folder>]
 
@@ -28,10 +28,11 @@ if ((Invoke-Quiet $cm @("--build", $build, "--config", "Release") "$log.build") 
 $warnings = (Select-String -Path "$log.build" -Pattern "warning C\d+|error C\d+|warning:|error:" | Measure-Object).Count
 
 $failed = 0
-foreach ($t in @("smf_test", "seq_test", "m3g_test", "png_test")) {
+foreach ($t in @("smf_test", "seq_test", "m3g_test", "png_test", "sf2_test")) {
     $exe = (Get-ChildItem -Recurse -Filter "$t.exe" $build | Select-Object -First 1).FullName
+    if (-not $exe -and $t -eq "sf2_test") { Write-Output "sf2_test skipped: no third_party\tsf.h"; continue }
     $out = Join-Path $Work "$t.txt"
-    $rc = Invoke-Quiet $exe @() $out
+    $rc = Invoke-Quiet $exe @($Work) $out
     Get-Content $out | ForEach-Object { Write-Output $_ }
     if ($rc -ne 0) { $failed++ }
 }

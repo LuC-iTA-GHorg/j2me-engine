@@ -1,7 +1,7 @@
 /*
- * m3g_inflate.h - zlib decompressor and Adler-32 on the DEFLATE decoder of the engine (src/jar/inflate.h).
+ * m3g_inflate.h - zlib streams and Adler-32 on the DEFLATE decoder and encoder of the engine (src/jar).
  *
- * Needed by the M3G loader (compression scheme 1 is zlib) and the PNG reader.
+ * Needed by the M3G loader (compression scheme 1 is zlib) and the PNG reader and writer.
  */
 #ifndef M3G_INFLATE_H
 #define M3G_INFLATE_H
@@ -15,7 +15,7 @@ int m3g_zlib_decompress(const uint8_t *src, size_t src_len, uint8_t *dst, size_t
 
 uint32_t m3g_adler32(uint32_t adler, const uint8_t *data, size_t len);
 
-/* Wraps data in a zlib stream of stored blocks (no compression). Returns a malloc'd buffer. */
-uint8_t *m3g_zlib_store(const uint8_t *raw, size_t n, size_t *out_len);
+/* Compresses data into a zlib stream. Returns a malloc'd buffer (*out_len bytes), or NULL if memory runs out. */
+uint8_t *m3g_zlib_compress(const uint8_t *raw, size_t n, size_t *out_len);
 
 #endif

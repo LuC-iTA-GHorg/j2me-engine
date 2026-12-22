@@ -53,3 +53,19 @@ alpha-weighted box averages. A JAR without an icon gives version information onl
 
 The icon is `MIDlet-Icon`, else the icon field of `MIDlet-1`. The version information says that the executable is an
 unofficial port, not made or endorsed by the vendor of the game.
+
+`j2sf2/`: the SoundFont of a game with only the samples that the MIDI files of its JAR play (`j2me_game_soundfont`, in
+`cmake/j2me.cmake`). Built when `third_party/tsf.h` is present. What it writes depends on the music of the game and is
+never committed. How it chooses, sizes and sound: [docs/AUDIO.md](../../docs/AUDIO.md), section 3.
+
+```
+j2sf2 <game.jar> <font.sf2> --out <file.sf2>
+```
+
+| Module | Content |
+|---|---|
+| `j2sf2.c` | command line; the whole SoundFont when it cannot be reduced |
+| `jar_songs.c` | finds the MIDI files in the entries of the JAR |
+| `sf2_reduce.c` | plays their notes on the synthesizer of the engine and marks the samples |
+| `sf2_file.c` | reads the layout of the `.sf2` and writes it with the marked samples only |
+| `tsf_voices.c` | TinySoundFont compiled with access to its voices |

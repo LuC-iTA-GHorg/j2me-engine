@@ -7,10 +7,11 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
 include(cmake/warnings.cmake)
+include(cmake/release.cmake)
 
-# The one DEFLATE decoder of the engine (RFC 1951): JAR entries for j2c and the runtime, zlib sections and PNG data for
+# The one DEFLATE codec of the engine (RFC 1951): JAR entries for j2c and the runtime, zlib sections and PNG data for
 # the M3G module (src/m3g/CMakeLists.txt defines the same target when it is built alone, as by tools/m3gview).
-add_library(j2me_inflate STATIC src/jar/inflate.c)
+add_library(j2me_inflate STATIC src/jar/inflate.c src/jar/deflate.c)
 target_include_directories(j2me_inflate PUBLIC src/jar)
 j2me_warnings(j2me_inflate)
 
@@ -47,6 +48,25 @@ add_executable(j2icon
 target_include_directories(j2icon PRIVATE src/jar src/icon src/m3g)
 target_link_libraries(j2icon PRIVATE j2me_inflate)
 j2me_warnings(j2icon)
+
+# The SoundFont of a game: only the samples that the MIDI files of its JAR play. It needs TinySoundFont, like the
+# synthesizer (cmake/media.cmake); without it games get the whole SoundFont.
+if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/tsf.h)
+    add_executable(j2sf2
+        tools/j2sf2/j2sf2.c
+        tools/j2sf2/jar_songs.c
+        tools/j2sf2/sf2_file.c
+        tools/j2sf2/sf2_reduce.c
+        tools/j2sf2/tsf_voices.c
+        src/media/synth_tsf.c
+        src/media/smf.c
+        src/jar/zip.c
+    )
+    target_include_directories(j2sf2 PRIVATE src/jar src/media third_party)
+    target_link_libraries(j2sf2 PRIVATE j2me_inflate)
+    j2me_warnings(j2sf2)
+    j2me_no_warnings(tools/j2sf2/tsf_voices.c)
+endif()
 
 # The Java runtime: core (rt), java.lang / java.util / java.io (java), resources of the JAR (jar). It has no
 # platform dependency, so the translator tests link it alone.

@@ -1,6 +1,6 @@
 @echo off
 rem Collects in GAME_ROOT\dist everything needed to play, built by build.bat: the executable, SDL2.dll, the user's
-rem own JAR and the SoundFont (both copied there by build.bat, the SoundFont if it had one), and a short README.txt.
+rem own JAR and the SoundFont (both put there by build.bat, the SoundFont if it had one), and a short README.txt.
 rem   GAME_ROOT   game project (default: the engine folder)    GAME_NAME   executable name (required)
 rem   GAME_TITLE  title for README.txt (default: GAME_NAME)
 rem The dist folder contains the game's JAR: do not publish it. Run build.bat first.
@@ -23,7 +23,8 @@ if exist "%BLD%\*.sf2" copy /y "%BLD%\*.sf2" "%OUT%\" >nul
 	echo publisher or developer of the game. This folder contains your own copy of the game's JAR: do not share it.
 	echo.
 	echo Start %GAME_NAME%.exe. It reads the JAR that is next to it ^(or --jar FILE^).
-	echo Files: %GAME_NAME%.exe, SDL2.dll ^(zlib license^), the JAR, the SoundFont if present.
+	echo Files: %GAME_NAME%.exe, SDL2.dll ^(zlib license^), the JAR, the SoundFont if present
+	echo ^(GeneralUser GS by S. Christian Collins, normally only the samples this game plays; its license is in the file^).
 ) > "%OUT%\README.txt"
 echo Ready: %OUT%
 exit /b 0

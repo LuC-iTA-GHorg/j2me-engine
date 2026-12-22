@@ -2,7 +2,7 @@
  * m3gview_selftest.c - checks the parts of the loader the game's file does not exercise.
  *
  * The game's M3G file is uncompressed (compression scheme 0). The test rewrites its object section as a zlib section
- * (scheme 1), loads both and compares them; it also checks the matrix inverse. Deflate with Huffman codes is
+ * (scheme 1), loads both and compares them; it also checks the matrix inverse. Dynamic Huffman codes are
  * covered by the PNG decoder (the HD texture files are real deflate streams).
  */
 #include <math.h>
@@ -27,7 +27,7 @@ static uint32_t get32(const uint8_t *p)
     return p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
-/* Rebuilds `data` with its last section (the scene objects) stored as a zlib section. The size and checksum fields of
+/* Rebuilds `data` with its last section (the scene objects) compressed as a zlib section. The size and checksum fields of
  * the header section are patched to match the new file size. */
 static uint8_t *recompress(const uint8_t *data, size_t size, size_t *out_size)
 {
@@ -39,7 +39,7 @@ static uint8_t *recompress(const uint8_t *data, size_t size, size_t *out_size)
         pos += get32(data + pos + 1);
     }
     ulen = get32(data + last + 5);
-    z = m3g_zlib_store(data + last + 9, ulen, &zlen);
+    z = m3g_zlib_compress(data + last + 9, ulen, &zlen);
     if (!z) return NULL;
     new_total = 13 + zlen;
     out = (uint8_t *)malloc(last + new_total);

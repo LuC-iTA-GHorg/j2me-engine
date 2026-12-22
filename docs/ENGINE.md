@@ -31,14 +31,14 @@ game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_m
 
 - CMake, C11. `build.bat` builds with the portable GCC of w64devkit (default) or with MSVC 2022 (`build.bat msvc`);
   `cmake/warnings.cmake` puts every target at `/W4` (MSVC) or `-Wall -Wextra` (GCC): both build without warnings; with GCC an
-  unused function, variable, parameter, label, value or macro is an error (no dead code, see the code rules of the dev repositories).
+  unused function, variable, parameter, label, value or macro is an error (no dead code). `cmake/release.cmake`: release flags of GCC.
 - `tools/setup_tools.bat` downloads the portable tools into `tools/` after listing URL, size and SHA-256 of each
   file and asking; it checks every hash before unpacking (groups `build`, `test`, `compare`; `tsf.h` goes to `port/third_party/`). `tools/env.bat`
   puts them on the `PATH`.
 - `port/CMakeLists.txt` builds `j2c` and the static library `j2me_rt` (runtime and Java library). When CMake
   finds SDL2 (`SDL2_DIR` set to the folder of `SDL2Config.cmake`, or `CMAKE_PREFIX_PATH`), it also builds `m3g`
   and `j2me_midp` (MIDlet lifecycle, lcdui, M3G classes), linked with `SDL2::SDL2`. The DEFLATE decoder
-  (`src/jar/inflate.c`) is one small library, `j2me_inflate`, used by `j2c`, the runtime and the M3G module.
+  and encoder (`src/jar/`) are one small library, `j2me_inflate`, used by `j2c`, the runtime and the M3G module.
 - `cmake/j2me.cmake` provides `j2me_add_game(<target> <dir>)`: an executable from the generated files in
   `<dir>`, linked with `j2me_midp` when it exists (the SDL2 DLL is copied next to it), otherwise with `j2me_rt`
   only, as the tests do.
@@ -46,9 +46,9 @@ game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_m
   `j2me_add_game` (`-DENGINE_PORT -DGAME_NAME -DGAME_GEN -DGAME_OUT`).
 - **Game build.** `build.bat` with `GAME_NAME`, `GAME_JAR` and `GAME_MIDLET` set (a game repository's own
   `build.bat` sets them) builds `j2c`, translates the JAR into `<GAME_ROOT>/build/gen`, compiles the result with the
-  engine into `<GAME_ROOT>/build/<GAME_NAME>.exe` and copies `SDL2.dll` and the JAR next to it. Without them it
-  builds the engine alone and runs `port/tests` when a JDK is available. `tools/make_dist.bat` collects the
-  executable, the DLL, the JAR and the SoundFont (if any) into `dist/`.
+  engine into `<GAME_ROOT>/build/<GAME_NAME>.exe` and puts next to it `SDL2.dll`, the JAR and the SoundFont reduced to the
+  samples of the game (`j2sf2`, [AUDIO.md](AUDIO.md)). Without them it builds the engine alone and runs `port/tests` when
+  a JDK is available. `tools/make_dist.bat` collects these four files into `dist/`.
 - **Resources.** The game's files (images, levels, 3D models, sounds) are read from the JAR at run time, through
   `Class.getResourceAsStream` and `rt_resource_bytes`: nothing is extracted to disk and no derived game file is
   stored. The program opens `--jar <path>`, otherwise the first `*.jar` in the folder of its executable

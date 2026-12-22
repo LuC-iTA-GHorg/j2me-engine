@@ -15,7 +15,8 @@ rem                 executable; the name, vendor, version and icon of the game c
 rem   J2ME_TOOLS    folder with w64devkit and SDL2 (default: tools\ of the engine)
 rem A game build translates GAME_JAR into build\gen with j2c, compiles it with the engine into
 rem build\GAME_NAME.exe (on Windows with the icon of the JAR enlarged and version information, see port\tools\j2icon)
-rem and copies SDL2.dll (CMake, port\cmake\j2me.cmake), the JAR and the SoundFont (if in J2ME_TOOLS\soundfont) next to it. The generated C is never committed.
+rem and puts next to it SDL2.dll (CMake, port\cmake\j2me.cmake), the JAR and the SoundFont of J2ME_TOOLS\soundfont, if it
+rem is there, with only the samples that the music of the JAR plays (port\tools\j2sf2). The generated C is never committed.
 setlocal EnableDelayedExpansion
 set "ENGINE=%~dp0"
 set "ENGINE=%ENGINE:~0,-1%"
@@ -124,10 +125,11 @@ type "%OUT%\j2c.log"
 echo [3/3] compiling the game with the engine
 set EXTRA_ARGS="-DENGINE_PORT=%PORT:\=/%" "-DGAME_NAME=%GAME_NAME%" "-DGAME_GEN=%OUT:\=/%/gen" "-DGAME_OUT=%OUT:\=/%" "-DGAME_JAR=%GAME_JAR:\=/%"
 set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_VERSION=%GAME_VERSION%" "-DGAME_COPYRIGHT=%GAME_COPYRIGHT%"
+set "FONT=%J2ME_TOOLS%\soundfont\GeneralUser-GS.sf2"
+if exist "%FONT%" set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_SOUNDFONT=%FONT:\=/%"
 call :cmake_build "%PORT%\cmake\game" "%OUT%\game" game || exit /b 1
 if not exist "%OUT%\%GAME_NAME%.exe" ( echo %GAME_NAME%.exe was not produced & exit /b 1 )
 for %%J in ("%GAME_JAR%") do if /i not "%%~dpJ"=="%OUT%\" copy /y "%GAME_JAR%" "%OUT%\" >nul
-if exist "%J2ME_TOOLS%\soundfont\GeneralUser-GS.sf2" copy /y "%J2ME_TOOLS%\soundfont\GeneralUser-GS.sf2" "%OUT%\" >nul
 exit /b 0
 
 rem ---- port\tests: Java test classes translated and compared with the output of java (needs a JDK)

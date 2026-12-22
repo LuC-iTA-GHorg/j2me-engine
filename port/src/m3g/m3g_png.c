@@ -1,5 +1,5 @@
 /*
- * m3g_png.c - PNG decoder (non-interlaced and Adam7) and encoder (stored blocks). See m3g_png.h.
+ * m3g_png.c - PNG decoder (non-interlaced and Adam7) and encoder. See m3g_png.h.
  *
  * Source: PNG specification (ISO/IEC 15948): chunk layout, scanline filters 0-4, Adam7 interlacing, color types and bit depths.
  * Status: certain (decodes the texture files of the target game; written files open in common viewers).
@@ -270,7 +270,7 @@ uint8_t *m3g_png_encode(const uint8_t *rgba, int w, int h, size_t *len)
         raw[(size_t)y * (stride + 1)] = 0;
         memcpy(raw + (size_t)y * (stride + 1) + 1, rgba + (size_t)y * stride, stride);
     }
-    z = m3g_zlib_store(raw, (stride + 1) * (size_t)h, &zlen);
+    z = m3g_zlib_compress(raw, (stride + 1) * (size_t)h, &zlen);
     free(raw);
     png = z ? (uint8_t *)malloc(8 + 25 + 12 + zlen + 12) : NULL;
     if (!png) { free(z); return NULL; }

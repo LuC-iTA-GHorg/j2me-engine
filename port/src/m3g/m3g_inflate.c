@@ -1,7 +1,7 @@
 /*
- * m3g_inflate.c - zlib wrapper (RFC 1950) and Adler-32 around the one DEFLATE decoder of the engine (src/jar/inflate.c).
+ * m3g_inflate.c - zlib wrapper (RFC 1950) and Adler-32 around the DEFLATE decoder and encoder of the engine (src/jar).
  *
- * The raw decoder is shared with the JAR reader of j2c and of the runtime, so the engine has a single implementation.
+ * The decoder (inflate.c) is shared with the JAR reader of j2c and of the runtime, so the engine has a single one.
  * Status: certain (RFC 1950; checked on the zlib sections of the M3G file and the PNG files of the target game).
  */
 #include "m3g_inflate.h"
@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "deflate.h"
 #include "inflate.h"
 
 uint32_t m3g_adler32(uint32_t adler, const uint8_t *data, size_t len)
@@ -36,31 +37,21 @@ int m3g_zlib_decompress(const uint8_t *src, size_t src_len, uint8_t *dst, size_t
     return m3g_adler32(1, dst, dst_len) == want ? 0 : -1;
 }
 
-/* zlib stream made of stored (uncompressed) blocks; used by the PNG writer and by the loader's self test. */
-uint8_t *m3g_zlib_store(const uint8_t *raw, size_t n, size_t *out_len)
+uint8_t *m3g_zlib_compress(const uint8_t *raw, size_t n, size_t *out_len)
 {
-    size_t blocks = n / 65535 + 1, i, pos = 2;
-    uint8_t *z = (uint8_t *)malloc(n + blocks * 5 + 6);
+    size_t len = 0;
+    uint8_t *body = deflate_raw(raw, n, &len), *z = body ? (uint8_t *)malloc(len + 6) : NULL;
     uint32_t ad = m3g_adler32(1, raw, n);
-    if (!z) {
-        return NULL;
+    if (z) {
+        z[0] = 0x78;
+        z[1] = 0x01;
+        memcpy(z + 2, body, len);
+        z[len + 2] = (uint8_t)(ad >> 24);
+        z[len + 3] = (uint8_t)(ad >> 16);
+        z[len + 4] = (uint8_t)(ad >> 8);
+        z[len + 5] = (uint8_t)ad;
+        *out_len = len + 6;
     }
-    z[0] = 0x78;
-    z[1] = 0x01;
-    for (i = 0; i < blocks; i++) {
-        size_t chunk = n - i * 65535 > 65535 ? 65535 : n - i * 65535;
-        z[pos++] = (uint8_t)(i == blocks - 1);
-        z[pos++] = (uint8_t)chunk;
-        z[pos++] = (uint8_t)(chunk >> 8);
-        z[pos++] = (uint8_t)~chunk;
-        z[pos++] = (uint8_t)(~chunk >> 8);
-        memcpy(z + pos, raw + i * 65535, chunk);
-        pos += chunk;
-    }
-    z[pos++] = (uint8_t)(ad >> 24);
-    z[pos++] = (uint8_t)(ad >> 16);
-    z[pos++] = (uint8_t)(ad >> 8);
-    z[pos++] = (uint8_t)ad;
-    *out_len = pos;
+    free(body);
     return z;
 }
