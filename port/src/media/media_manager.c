@@ -1,7 +1,7 @@
 /*
  * media_manager.c - javax.microedition.media: Manager.createPlayer for MIDI streams, the interfaces
- * (Controllable, Control, Player, PlayerListener, control.VolumeControl), MediaException and the volume
- * control of a player. The content types that make a player are audio/midi, audio/mid, audio/x-midi and
+ * (Controllable, Control, Player, PlayerListener, control.VolumeControl; RateControl and MIDIControl are
+ * names only), MediaException and the volume control of a player. The content types that make a player are audio/midi, audio/mid, audio/x-midi and
  * audio/sp-midi (or none, for a stream that starts with "MThd"); anything else is a MediaException.
  * VolumeControl level L (0..100) scales the player's output by L / 100.
  * Source: MMAPI 1.1 (JSR-135). Reliability: certain.
@@ -25,10 +25,13 @@ static RtClass *const player_ifaces[] = {&javax_microedition_media_Controllable_
 RtClass javax_microedition_media_Player__class = {.name = "javax/microedition/media/Player",
 	.interfaces = player_ifaces, .ninterfaces = 1, .flags = RT_ACC_PUBLIC | RT_ACC_INTERFACE | RT_ACC_ABSTRACT,
 	.size = sizeof(struct java_lang_Object), .init_state = RT_INIT_DONE};
-static RtClass *const volume_ifaces[] = {&javax_microedition_media_Control__class};
-RtClass javax_microedition_media_control_VolumeControl__class = {.name = "javax/microedition/media/control/VolumeControl",
-	.interfaces = volume_ifaces, .ninterfaces = 1, .flags = RT_ACC_PUBLIC | RT_ACC_INTERFACE | RT_ACC_ABSTRACT,
-	.size = sizeof(struct java_lang_Object), .init_state = RT_INIT_DONE};
+static RtClass *const control_ifaces[] = {&javax_microedition_media_Control__class};
+#define CONTROL(M_, NAME) RtClass M_##__class = {.name = NAME, .interfaces = control_ifaces, .ninterfaces = 1, \
+	.flags = RT_ACC_PUBLIC | RT_ACC_INTERFACE | RT_ACC_ABSTRACT, .size = sizeof(struct java_lang_Object), .init_state = RT_INIT_DONE}
+CONTROL(javax_microedition_media_control_VolumeControl, "javax/microedition/media/control/VolumeControl");
+/* Not provided (getControl gives null for them): a game that names them must still link. */
+CONTROL(javax_microedition_media_control_RateControl, "javax/microedition/media/control/RateControl");
+CONTROL(javax_microedition_media_control_MIDIControl, "javax/microedition/media/control/MIDIControl");
 RT_EXCEPTION_CLASS(javax_microedition_media_MediaException, "javax/microedition/media/MediaException", java_lang_Exception)
 
 RtClass javax_microedition_media_Manager__class = {.name = "javax/microedition/media/Manager", .super = &java_lang_Object__class,
