@@ -2,8 +2,9 @@
 #   - audio output: SDL2 when find_package(SDL2) succeeds and J2ME_AUDIO_SDL is ON (the default), else a
 #     build with no device in which players keep time with the wall clock (src/media/audio_null.c);
 #   - synthesis: TinySoundFont when port/third_party/tsf.h is present (not versioned: docs/AUDIO.md says how
-#     to fetch it), else a silent synthesizer (src/media/synth_none.c).
+#     to fetch it) and J2ME_MIDI is ON, else a silent synthesizer (src/media/synth_none.c).
 option(J2ME_AUDIO_SDL "Play the music through SDL2 when SDL2 is found" ON)
+option(J2ME_MIDI "MIDI synthesizer; OFF for a game without MIDI music (build.bat, GAME_MUSIC=none)" ON)
 
 function(j2me_add_media target)
     set(media_dir ${CMAKE_CURRENT_SOURCE_DIR}/src/media)
@@ -26,7 +27,7 @@ function(j2me_add_media target)
         message(STATUS "j2me media: no audio output (SDL2 not used): players keep time without sound")
     endif()
 
-    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/tsf.h)
+    if(J2ME_MIDI AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/tsf.h)
         target_sources(${target} PRIVATE ${media_dir}/synth_tsf.c ${media_dir}/tsf_impl.c)
         if(MSVC)
             set_source_files_properties(${media_dir}/tsf_impl.c PROPERTIES COMPILE_OPTIONS /W0)
@@ -36,6 +37,6 @@ function(j2me_add_media target)
         message(STATUS "j2me media: TinySoundFont synthesizer")
     else()
         target_sources(${target} PRIVATE ${media_dir}/synth_none.c)
-        message(STATUS "j2me media: third_party/tsf.h not found: silent synthesizer")
+        message(STATUS "j2me media: no TinySoundFont (tsf.h not found, or J2ME_MIDI off): silent synthesizer")
     endif()
 endfunction()

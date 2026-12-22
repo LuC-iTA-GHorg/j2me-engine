@@ -15,7 +15,8 @@ rem   GAME_JAR      without GAME_VERSIONS, the JAR to build, with no check (neve
 rem   GAME_VERSION  version of the port, a.b.c, and GAME_COPYRIGHT its copyright line (version information of the
 rem                 executable; the name, vendor, version and icon of the game come from the manifest of the JAR)
 rem   GAME_SCREEN   WxH, the screen of a game drawn for one fixed size when its manifest does not give it (docs\LCDUI.md)
-rem   GAME_MUSIC    none: the game has no MIDI music, so no SoundFont is put next to it
+rem   GAME_MUSIC    none: the game has no MIDI music, so no SoundFont is put next to it, and neither the SoundFont nor
+rem                 tsf.h is needed: the executable is built without the MIDI synthesizer
 rem   J2ME_TOOLS    folder with w64devkit and SDL2 (default: tools\ of the engine)
 rem A game build translates the JAR into build\gen with j2c, compiles it with the engine in build\game (on Windows with
 rem the icon of the JAR enlarged and version information, see port\tools\j2icon) and, only when everything worked, puts in
@@ -94,8 +95,8 @@ if "%J2ME_TOOLS%"=="" set "J2ME_TOOLS=%ENGINE%\tools"
 set "NEED="
 if not exist "%J2ME_TOOLS%\w64devkit\bin\gcc.exe" set "NEED=1"
 if not exist "%J2ME_TOOLS%\SDL2\x86_64-w64-mingw32\bin\SDL2.dll" set "NEED=1"
-if not exist "%ENGINE%\port\third_party\tsf.h" set "NEED=1"
-if not exist "%J2ME_TOOLS%\soundfont\GeneralUser-GS.sf2" set "NEED=1"
+if not "%GAME_MUSIC%"=="none" if not exist "%ENGINE%\port\third_party\tsf.h" set "NEED=1"
+if not "%GAME_MUSIC%"=="none" if not exist "%J2ME_TOOLS%\soundfont\GeneralUser-GS.sf2" set "NEED=1"
 if defined NEED (
 	echo Build tools, tsf.h or SoundFont missing in "%J2ME_TOOLS%": running tools\setup_tools.bat build
 	call "%ENGINE%\tools\setup_tools.bat" build || exit /b 1
@@ -151,10 +152,11 @@ set EXTRA_ARGS="-DENGINE_PORT=%PORT:\=/%" "-DGAME_NAME=%GAME_NAME%" "-DGAME_GEN=
 set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_VERSION=%GAME_VERSION%" "-DGAME_COPYRIGHT=%GAME_COPYRIGHT%" "-DGAME_SCREEN=%GAME_SCREEN%"
 set "FONT=%J2ME_TOOLS%\soundfont\GeneralUser-GS.sf2"
 if not exist "%FONT%" set "FONT="
-if "%GAME_MUSIC%"=="none" set "FONT="
+set "MIDI=ON"
+if "%GAME_MUSIC%"=="none" set "FONT=" & set "MIDI=OFF"
 rem Always passed, also empty: CMake would keep the value of an earlier build
 if defined FONT set "FONT=%FONT:\=/%"
-set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_SOUNDFONT=%FONT%"
+set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_SOUNDFONT=%FONT%" "-DJ2ME_MIDI=%MIDI%"
 call :cmake_build "%PORT%\cmake\game" "%OUT%\game" game || exit /b 1
 if not exist "%NEW%\%GAME_NAME%.exe" ( echo %GAME_NAME%.exe was not produced & exit /b 1 )
 rem The program opens the first JAR next to it: exactly one stays there. First the executable: if the game is running

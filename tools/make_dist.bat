@@ -19,14 +19,18 @@ if exist "%BLD%\SDL2.dll" copy /y "%BLD%\SDL2.dll" "%OUT%\" >nul
 rem The program opens the first JAR next to it: the one of an earlier build must not stay
 if exist "%OUT%\*.jar" del /q "%OUT%\*.jar"
 copy /y "%BLD%\*.jar" "%OUT%\" >nul
-if exist "%BLD%\*.sf2" copy /y "%BLD%\*.sf2" "%OUT%\" >nul
+if exist "%OUT%\*.sf2" del /q "%OUT%\*.sf2"
+set "FONT="
+if exist "%BLD%\*.sf2" (
+	copy /y "%BLD%\*.sf2" "%OUT%\" >nul
+	set "FONT=, the SoundFont GeneralUser GS by S. Christian Collins, with its license in the file"
+)
 (
 	echo Unofficial native port of %GAME_TITLE% made with j2me-engine. Not affiliated with or endorsed by the
 	echo publisher or developer of the game. This folder contains your own copy of the game's JAR: do not share it.
 	echo.
 	echo Start %GAME_NAME%.exe. It reads the JAR that is next to it ^(or --jar FILE^).
-	echo Files: %GAME_NAME%.exe, SDL2.dll ^(zlib license^), the JAR, the SoundFont if present
-	echo ^(GeneralUser GS by S. Christian Collins, normally only the samples this game plays; its license is in the file^).
+	echo Files: %GAME_NAME%.exe, SDL2.dll ^(zlib license^), the JAR%FONT%
 ) > "%OUT%\README.txt"
 echo Ready: %OUT%
 exit /b 0

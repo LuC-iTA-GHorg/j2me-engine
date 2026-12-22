@@ -34,12 +34,12 @@ $items = @(
 	   File = 'SDL2-devel-2.32.10-mingw.zip'; Size = 14260563
 	   Sha = 'f15cff5fca62ec9381a016ef1d42a95c638cd72d2f226ba5781c76fe43dbd1ac' },
 	@{ Group = 'build'; Name = 'GeneralUser GS v2.0 SoundFont for the MIDI music (GeneralUser GS License)'
-	   Dest = 'soundfont\GeneralUser-GS.sf2'; Kind = 'file'
+	   Music = $true; Dest = 'soundfont\GeneralUser-GS.sf2'; Kind = 'file'
 	   Url = 'https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/684543d5e5efaef08d02be50dcda8d552478fa60/GeneralUser-GS.sf2'
 	   File = 'GeneralUser-GS.sf2'; Size = 32319396
 	   Sha = '9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe' },
 	@{ Group = 'build'; Name = 'tsf.h, TinySoundFont (MIT), saved in port\third_party\ of the engine'
-	   Base = 'engine'; Dest = 'port\third_party\tsf.h'; Kind = 'file'
+	   Music = $true; Base = 'engine'; Dest = 'port\third_party\tsf.h'; Kind = 'file'
 	   Url = 'https://raw.githubusercontent.com/schellingb/TinySoundFont/853a0a171759f1ddba0de1442133a75912bbeffa/tsf.h'
 	   File = 'tsf.h'; Size = 92719
 	   Sha = '70d55963c98f60ebb81518eaa1f25d46888d5180eb5f5289fd6b74ffc177d197' },
@@ -58,7 +58,9 @@ $items = @(
 	   Sha = 'f9d6e191ab098c0d416e7d588a24420a8621cd2f4720dab2459b8b7b2d2d8b4e' }
 )
 
+# GAME_MUSIC=none (set by the build.bat of a game without MIDI music): neither the SoundFont nor tsf.h
 function Test-Wanted($item) {
+	if ($item.Music -and $env:GAME_MUSIC -eq 'none') { return $false }
 	return ($Only -eq 'all') -or ($item.Group -eq $Only)
 }
 

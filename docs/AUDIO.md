@@ -176,4 +176,5 @@ format of the *Smart Messaging* specification (`FORMAT_TONE`, files `.ott`) or o
   "staccato" (1/2) style, a linear gain.
 - `J2ME_MEDIA_TRACE=1` prints each tone that starts. Test: `port/tests/native/tone_test.c`.
 
-A port of a game without MIDI music sets `GAME_MUSIC=none` in its `build.bat`: the SoundFont is not put next to the game.
+A port of a game without MIDI music sets `GAME_MUSIC=none` in its `build.bat`: `setup_tools` does not ask for the SoundFont and
+`tsf.h`, no SoundFont is put next to the game, and the executable has no MIDI synthesizer (`J2ME_MIDI=OFF`).
