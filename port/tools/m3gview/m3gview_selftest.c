@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "m3g_inflate.h"
+#include "m3g_zlib.h"
 #include "m3gview.h"
 #include "m3g_renderer.h"
 

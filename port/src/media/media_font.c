@@ -1,7 +1,8 @@
 /*
  * media_font.c - finds and loads the SoundFont. Search order: the file named by the environment variable
- * J2ME_SOUNDFONT, then $J2ME_TOOLS/soundfont/GeneralUser-GS.sf2, then tools/soundfont/GeneralUser-GS.sf2 (and
- * engine/tools/soundfont/...) under the current folder, the folder of the program and its parent and grandparent.
+ * J2ME_SOUNDFONT, then GeneralUser-GS.sf2 in the folder of the program (the reduced one of a built game), then
+ * $J2ME_TOOLS/soundfont/GeneralUser-GS.sf2, then GeneralUser-GS.sf2, tools/soundfont/... and engine/tools/soundfont/...
+ * under the current folder, the folder of the program and its parent and grandparent.
  * The file is not part of the repository (docs/AUDIO.md). Without it the music keeps time but is silent.
  * Reliability: certain.
  */

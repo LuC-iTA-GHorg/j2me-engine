@@ -8,7 +8,7 @@
  * Source: PNG specification (ISO/IEC 15948), section 8.2 (Adam7) and 9 (filters).
  */
 #include "check.h"
-#include "m3g_inflate.h"
+#include "m3g_zlib.h"
 #include "m3g_png.h"
 
 #include <stdlib.h>

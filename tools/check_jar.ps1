@@ -34,11 +34,6 @@ function Stop-Check([string[]] $lines) {
 	exit 1
 }
 
-function Get-JarsOf([string] $folder) {
-	return @(Get-ChildItem -LiteralPath $folder -File | Where-Object { $_.Extension -eq '.jar' } | Sort-Object Name |
-		ForEach-Object { $_.FullName })
-}
-
 function Select-Candidates {
 	$named = @(Get-NamedFiles)
 	if ($named.Count -gt 1) { Stop-Check 'Please give one file at a time.' }

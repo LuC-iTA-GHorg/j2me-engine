@@ -1,10 +1,10 @@
 /*
- * m3g_inflate.c - zlib wrapper (RFC 1950) and Adler-32 around the DEFLATE decoder and encoder of the engine (src/jar).
+ * m3g_zlib.c - zlib wrapper (RFC 1950) and Adler-32 around the DEFLATE decoder and encoder of the engine (src/jar).
  *
  * The decoder (inflate.c) is shared with the JAR reader of j2c and of the runtime, so the engine has a single one.
  * Status: certain (RFC 1950; checked on the zlib sections of the M3G file and the PNG files of the target game).
  */
-#include "m3g_inflate.h"
+#include "m3g_zlib.h"
 
 #include <stdlib.h>
 #include <string.h>

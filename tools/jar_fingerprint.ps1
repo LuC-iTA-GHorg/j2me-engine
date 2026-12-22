@@ -6,9 +6,9 @@ param([Parameter(Mandatory = $true)] [string] $Folder)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'jar_info.ps1')
 
-$jars = @(Get-ChildItem -LiteralPath $Folder -File | Where-Object { $_.Extension -eq '.jar' } | Sort-Object Name)
+$jars = @(Get-JarsOf $Folder)
 if ($jars.Count -eq 0) { Write-Output "No .jar file in $Folder"; exit 1 }
-$infos = @(foreach ($jar in $jars) { Read-JarInfo $jar.FullName })
+$infos = @(foreach ($jar in $jars) { Read-JarInfo $jar })
 foreach ($bad in ($infos | Where-Object { -not $_.Readable })) {
 	Write-Output "# unreadable: $(Split-Path -Leaf $bad.Path): $($bad.Problem)"
 }
@@ -17,6 +17,5 @@ foreach ($group in ($infos | Where-Object { $_.Readable } | Group-Object { $_.Fi
 		Write-Output "# $(Split-Path -Leaf $info.Path)  SHA-256 $($info.Sha256)  vendor $(ConvertTo-Shown $info.Manifest['MIDlet-Vendor'])"
 	}
 	$first = $group.Group[0]
-	$label = "$(ConvertTo-Shown $first.Manifest['MIDlet-Name']), version $(ConvertTo-Shown $first.Manifest['MIDlet-Version'])"
-	Write-Output "tested | $($first.Fingerprint) | $label"
+	Write-Output "tested | $($first.Fingerprint) | $(Get-JarLabel $first)"
 }

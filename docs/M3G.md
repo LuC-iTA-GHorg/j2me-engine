@@ -144,7 +144,7 @@ whose clip is the whole screen, this is the same as a full-surface viewport.
 
 | File | Role |
 | --- | --- |
-| `m3g_inflate.c` | zlib wrapper and Adler-32 on the DEFLATE decoder and encoder of the engine (`src/jar/`, library `j2me_inflate`) |
+| `m3g_zlib.c` | zlib wrapper and Adler-32 on the DEFLATE decoder and encoder of the engine (`src/jar/`, library `j2me_deflate`) |
 | `m3g_png.c` | PNG reader (all color types and depths) and writer (compressed RGBA) |
 | `m3g_load.c`, `m3g_parse_*.c` | file structure and per-class parsers |
 | `m3g_scene.c`, `m3g_math.c` | scene helpers, 4x4 matrices |

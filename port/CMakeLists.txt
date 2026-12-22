@@ -11,9 +11,9 @@ include(cmake/release.cmake)
 
 # The one DEFLATE codec of the engine (RFC 1951): JAR entries for j2c and the runtime, zlib sections and PNG data for
 # the M3G module (src/m3g/CMakeLists.txt defines the same target when it is built alone, as by tools/m3gview).
-add_library(j2me_inflate STATIC src/jar/inflate.c src/jar/deflate.c)
-target_include_directories(j2me_inflate PUBLIC src/jar)
-j2me_warnings(j2me_inflate)
+add_library(j2me_deflate STATIC src/jar/inflate.c src/jar/deflate.c)
+target_include_directories(j2me_deflate PUBLIC src/jar)
+j2me_warnings(j2me_deflate)
 
 add_executable(j2c
     tools/j2c/main.c
@@ -29,7 +29,7 @@ add_executable(j2c
     tools/j2c/emit_header.c
     src/jar/zip.c
 )
-target_link_libraries(j2c PRIVATE j2me_inflate)
+target_link_libraries(j2c PRIVATE j2me_deflate)
 j2me_warnings(j2c)
 
 # Windows resources of a game from its JAR: icon (pixel-art enlargement), version information, manifest.
@@ -42,11 +42,11 @@ add_executable(j2icon
     src/jar/zip.c
     src/jar/manifest.c
     src/m3g/m3g_png.c
-    src/m3g/m3g_inflate.c
+    src/m3g/m3g_zlib.c
     src/m3g/m3g_scale2x.c
 )
 target_include_directories(j2icon PRIVATE src/jar src/icon src/m3g)
-target_link_libraries(j2icon PRIVATE j2me_inflate)
+target_link_libraries(j2icon PRIVATE j2me_deflate)
 j2me_warnings(j2icon)
 
 # The SoundFont of a game: only the samples that the MIDI files of its JAR play. It needs TinySoundFont, like the
@@ -63,7 +63,7 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/tsf.h)
         src/jar/zip.c
     )
     target_include_directories(j2sf2 PRIVATE src/jar src/media third_party)
-    target_link_libraries(j2sf2 PRIVATE j2me_inflate)
+    target_link_libraries(j2sf2 PRIVATE j2me_deflate)
     j2me_warnings(j2sf2)
     j2me_no_warnings(tools/j2sf2/tsf_voices.c)
 endif()
@@ -93,7 +93,7 @@ add_library(j2me_rt STATIC
     src/jar/manifest.c
 )
 target_include_directories(j2me_rt PUBLIC src/rt src/java src/midp)
-target_link_libraries(j2me_rt PUBLIC j2me_inflate)
+target_link_libraries(j2me_rt PUBLIC j2me_deflate)
 j2me_warnings(j2me_rt)
 
 # MIDP on SDL2: the MIDlet launcher, lcdui (window, Graphics, Image with HD, Font, keys, FullCanvas) and the M3G

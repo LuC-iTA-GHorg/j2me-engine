@@ -1,10 +1,10 @@
 /*
- * m3g_inflate.h - zlib streams and Adler-32 on the DEFLATE decoder and encoder of the engine (src/jar).
+ * m3g_zlib.h - zlib streams and Adler-32 on the DEFLATE decoder and encoder of the engine (src/jar).
  *
  * Needed by the M3G loader (compression scheme 1 is zlib) and the PNG reader and writer.
  */
-#ifndef M3G_INFLATE_H
-#define M3G_INFLATE_H
+#ifndef M3G_ZLIB_H
+#define M3G_ZLIB_H
 
 #include <stddef.h>
 #include <stdint.h>
