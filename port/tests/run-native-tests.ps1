@@ -1,6 +1,6 @@
 <#
 run-native-tests.ps1 - tests of the media, M3G and RMS modules that need no Java: the MIDI file reader, the sequencer
-and mixer (silent timing), the M3G loader checks, the PNG reader (plain and Adam7) and writer, the SoundFont tool
+and mixer (silent timing), the Nokia ringing tones, the M3G loader checks, the PNG reader (plain and Adam7) and writer, the SoundFont tool
 (j2sf2), the record store and its file format. Also builds midirender (MIDI to WAV)
 and compare_audio (a game with the whole and the reduced SoundFont).
 
@@ -29,7 +29,7 @@ if ((Invoke-Quiet $cm @("--build", $build, "--config", "Release") "$log.build") 
 $warnings = (Select-String -Path "$log.build" -Pattern "warning C\d+|error C\d+|warning:|error:" | Measure-Object).Count
 
 $failed = 0
-foreach ($t in @("smf_test", "seq_test", "m3g_test", "png_test", "sf2_test")) {
+foreach ($t in @("smf_test", "seq_test", "tone_test", "m3g_test", "png_test", "sf2_test")) {
     $exe = (Get-ChildItem -Recurse -Filter "$t.exe" $build | Select-Object -First 1).FullName
     if (-not $exe -and $t -eq "sf2_test") { Write-Output "sf2_test skipped: no third_party\tsf.h"; continue }
     $out = Join-Path $Work "$t.txt"

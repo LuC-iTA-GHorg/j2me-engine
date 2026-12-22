@@ -38,6 +38,7 @@ SMF bytes --smf.c--> SmfSong (events in µs) --seq.c--> Seq --synth_tsf.c--> Tin
 | `audio_sdl.c` / `audio_null.c` | SDL2 output (float, stereo, 44100 Hz, 1024-frame buffer) or no device |
 | `media_font.c` | finds and loads the SoundFont |
 | `media_manager.c`, `media_player.c`, `media_events.c` | the Java classes, the state machine and the delivery of events |
+| `ott.c`, `tone.c`, `nokia_sound.c` | Nokia ringing tones (section 8) |
 
 ### Threads
 
@@ -160,3 +161,19 @@ the listeners one by one. A listener may call `start()`, `stop()` or `close()` o
   file built in the test through `Manager`, states, exceptions, `setLoopCount`, `endOfMedia` on the game thread,
   restart from the listener, `VolumeControl`. `RmsTest`: records, exceptions, a game-style save, and a second
   process that reads what the first one wrote.
+
+## 8. Nokia ringing tones
+
+`com.nokia.mid.sound.Sound` (Nokia UI API 1.1) plays the sounds of the first Nokia MIDlets: a ringing tone in the binary
+format of the *Smart Messaging* specification (`FORMAT_TONE`, files `.ott`) or one note of a given frequency and length.
+
+- `ott.c` reads the bits of the tone (patterns and their repeats; notes, scale, style, tempo, volume) into a list of notes;
+  data that is not a tone is an `IllegalArgumentException`. `tone.c` plays the list on one voice, a square wave like the
+  buzzer of those phones, mixed with the music; no SoundFont is needed.
+- One `Sound` plays at a time: `play(n)` stops the one before; `n` = 0 repeats for ever. `getState`, `stop`, `resume` (from the
+  start), `release`, `init`, `setGain` work; `FORMAT_WAV` is refused, `setSoundListener` is not provided.
+- Own choices, not measured on a phone: the timbre and level of the voice, the silence that ends a note of "natural" (1/16) and
+  "staccato" (1/2) style, a linear gain.
+- `J2ME_MEDIA_TRACE=1` prints each tone that starts. Test: `port/tests/native/tone_test.c`.
+
+A port of a game without MIDI music sets `GAME_MUSIC=none` in its `build.bat`: the SoundFont is not put next to the game.

@@ -1,5 +1,5 @@
 /*
- * mixer.c - mixer of running sequencers (see mixer.h). The slot table and the end-of-media queue are
+ * mixer.c - mixer of running sequencers and of the tone voice (see mixer.h). The slot table and the end-of-media queue are
  * guarded by the audio lock. Reliability: certain.
  */
 #include "mixer.h"
@@ -43,6 +43,7 @@ void mixer_render(float *out, int frames)
 		if (seq_active(slots[i].q))
 			slots[kept++] = slots[i];
 	nslots = kept;
+	tone_render(out, frames);
 	for (int i = 0; i < frames * 2; i++)
 		out[i] = out[i] > 1.0f ? 1.0f : out[i] < -1.0f ? -1.0f : out[i];
 }
@@ -64,6 +65,20 @@ void mixer_shutdown(void)
 	device_ok = 0;
 	device_tried = 0;
 	nslots = neom = 0;
+	tone_stop();
+}
+
+/* The wall clock starts when the first player or tone does. */
+static void start_clock(void)
+{
+	if (nslots == 0 && !tone_playing())
+		clock_start_ms = 0;
+}
+
+void mixer_play_tone(const ToneSong *song, int passes, float gain)
+{
+	start_clock();
+	tone_play(song, passes, gain);
 }
 
 int mixer_add(Seq *q, void *owner)
@@ -73,8 +88,7 @@ int mixer_add(Seq *q, void *owner)
 			return 0;
 	if (nslots == MIXER_MAX)
 		return -1;
-	if (nslots == 0)
-		clock_start_ms = 0; /* the wall clock starts when the first player does */
+	start_clock();
 	slots[nslots++] = (Slot){q, owner};
 	return 0;
 }
@@ -107,7 +121,7 @@ void *mixer_pop_eom(void)
 
 void mixer_pump(void)
 {
-	if (device_ok || nslots == 0)
+	if (device_ok || (nslots == 0 && !tone_playing()))
 		return;
 	int64_t now = rt_time_millis();
 	if (!clock_start_ms) {

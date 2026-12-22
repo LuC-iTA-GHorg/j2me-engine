@@ -26,7 +26,7 @@ else()
     set(synth_sources ${media}/synth_none.c)
 endif()
 
-add_library(media_core STATIC ${media}/smf.c ${media}/seq.c ${media}/mixer.c ${media}/audio_null.c ${rt}/rt_clock.c ${synth_sources})
+add_library(media_core STATIC ${media}/smf.c ${media}/seq.c ${media}/mixer.c ${media}/tone.c ${media}/audio_null.c ${rt}/rt_clock.c ${synth_sources})
 target_include_directories(media_core PUBLIC ${media} ${rt})
 target_link_libraries(media_core PUBLIC jar_core)
 j2me_warnings(media_core)
@@ -41,11 +41,16 @@ target_link_libraries(smf_test PRIVATE media_core)
 j2me_warnings(smf_test)
 
 # The sequencer and the mixer with the counting synthesizer of fake_synth.c instead of a real one.
-add_executable(seq_test seq_test.c fake_synth.c ${media}/smf.c ${media}/seq.c ${media}/mixer.c ${media}/audio_null.c
+add_executable(seq_test seq_test.c fake_synth.c ${media}/smf.c ${media}/seq.c ${media}/mixer.c ${media}/tone.c ${media}/audio_null.c
     ${rt}/rt_clock.c)
 target_include_directories(seq_test PRIVATE ${media} ${rt})
 target_link_libraries(seq_test PRIVATE jar_core)
 j2me_warnings(seq_test)
+
+# Nokia ringing tones: the reader and the voice.
+add_executable(tone_test tone_test.c ${media}/ott.c)
+target_link_libraries(tone_test PRIVATE media_core)
+j2me_warnings(tone_test)
 
 add_executable(rms_test rms_test.c)
 target_link_libraries(rms_test PRIVATE rms_core)

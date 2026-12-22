@@ -1,4 +1,4 @@
-# MMAPI (MIDI on TinySoundFont), RMS (record stores in files) and DeviceControl: sources and optional parts.
+# MMAPI (MIDI on TinySoundFont), Nokia Sound (ringing tones), RMS (record stores in files) and DeviceControl: sources and optional parts.
 #   - audio output: SDL2 when find_package(SDL2) succeeds and J2ME_AUDIO_SDL is ON (the default), else a
 #     build with no device in which players keep time with the wall clock (src/media/audio_null.c);
 #   - synthesis: TinySoundFont when port/third_party/tsf.h is present (not versioned: docs/AUDIO.md says how
@@ -8,7 +8,7 @@ option(J2ME_AUDIO_SDL "Play the music through SDL2 when SDL2 is found" ON)
 function(j2me_add_media target)
     set(media_dir ${CMAKE_CURRENT_SOURCE_DIR}/src/media)
     target_sources(${target} PRIVATE
-        ${media_dir}/smf.c ${media_dir}/seq.c ${media_dir}/mixer.c
+        ${media_dir}/smf.c ${media_dir}/seq.c ${media_dir}/mixer.c ${media_dir}/tone.c ${media_dir}/ott.c ${media_dir}/nokia_sound.c
         ${media_dir}/media_font.c ${media_dir}/media_events.c ${media_dir}/media_player.c ${media_dir}/media_manager.c
         src/rms/rms_os.c src/rms/rms_store.c src/rms/rms_file.c src/rms/rms_suite.c src/rms/rms_names.c src/rms/rms_java.c src/rms/rms_records.c
         src/device/nokia_device.c)

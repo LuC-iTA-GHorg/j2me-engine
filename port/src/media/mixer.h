@@ -1,5 +1,5 @@
 /*
- * mixer.h - mixes the running sequencers into the audio device and collects their end-of-media reports.
+ * mixer.h - mixes the running sequencers and the tone voice into the audio device and collects their end-of-media reports.
  * With a device, SDL's audio thread calls mixer_render; without one (no SDL2 in the build, no sound card, a
  * headless test) mixer_pump renders into a scratch buffer at the pace of the wall clock, so that players
  * keep time and finish all the same. Functions marked "lock held" are called between mixer_lock and
@@ -9,6 +9,7 @@
 #define J2ME_MIXER_H
 
 #include "seq.h"
+#include "tone.h"
 
 #define MIXER_MAX 16
 
@@ -23,6 +24,9 @@ void mixer_shutdown(void);
 int mixer_add(Seq *q, void *owner);
 /* Lock held. Removes the sequencer and any end-of-media report of its owner. */
 void mixer_remove(Seq *q, void *owner);
+
+/* Lock held. Plays a list of notes on the one voice of tone.c, in place of the one before. */
+void mixer_play_tone(const ToneSong *song, int passes, float gain);
 
 /* The owner of a sequencer that reached its end of media since the last call, or NULL. */
 void *mixer_pop_eom(void);
