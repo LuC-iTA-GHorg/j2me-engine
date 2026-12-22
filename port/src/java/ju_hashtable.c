@@ -3,7 +3,8 @@
  * (linear probing, tombstones on remove) over two Object[] arrays; keys use the virtual hashCode/equals.
  * java.util.Random: the 48-bit linear congruential generator of the Java API.
  * Source: CLDC 1.1 API; Random: Java SE API documentation of Random.next(int). Reliability: certain.
- * Enumeration order is not that of Java's Hashtable (keys() / elements() are not provided).
+ * keys() enumerates a copy made at the call, in table order: not the order of Java's Hashtable, and changes made
+ * while enumerating are not seen. elements() is not provided.
  */
 #include "jl.h"
 #include "rt_ops.h"
@@ -141,8 +142,65 @@ jint java_util_Hashtable_size__(jref self) { return H(self)->count; }
 jint java_util_Hashtable_isEmpty__(jref self) { return H(self)->count == 0; }
 void java_util_Hashtable_clear__(jref self) { alloc_tables(self, RT_ALEN(H(self)->keys)); }
 
+/* ---------------------------------------------------------------- keys() */
+
+struct j2me_util_Keys {
+	struct java_lang_Object super;
+	jref items; /* Object[] with the keys */
+	jint next;
+};
+
+extern RtClass j2me_util_Keys__class;
+#define KE(o) ((struct j2me_util_Keys *)(o))
 #define M(n, d, f) {n, d, (RtFn)f}
+
+RtClass java_util_Enumeration__class = {.name = "java/util/Enumeration",
+	.flags = RT_ACC_PUBLIC | RT_ACC_INTERFACE | RT_ACC_ABSTRACT, .size = sizeof(struct java_lang_Object), .init_state = RT_INIT_DONE};
+RT_EXCEPTION_CLASS(java_util_NoSuchElementException, "java/util/NoSuchElementException", java_lang_RuntimeException)
+
+static jint keys_has_more(jref self) { return KE(self)->next < RT_ALEN(KE(self)->items); }
+
+static jref keys_next(jref self)
+{
+	if (keys_has_more(self))
+		return RT_ADATA(KE(self)->items, jref)[KE(self)->next++];
+	rt_throw_new(&java_util_NoSuchElementException__class, "Hashtable Enumerator");
+	return NULL;
+}
+
+jref java_util_Hashtable_keys__(jref self)
+{
+	RT_NATIVE_FRAME(F, r, 3, "Hashtable.keys");
+	r[0] = self;
+	r[1] = rt_new_array(rt_array_of(&java_lang_Object__class), H(self)->count);
+	if (r[1])
+		r[2] = rt_new(&j2me_util_Keys__class);
+	if (r[2]) {
+		for (jint i = 0, n = 0; i < RT_ALEN(H(self)->keys); i++)
+			if (K(self)[i] && K(self)[i] != TOMB)
+				RT_ADATA(r[1], jref)[n++] = K(self)[i];
+		KE(r[2])->items = r[1];
+	}
+	rt_leave(&F);
+	return r[2];
+}
+
+static const RtMethod keys_methods[] = {
+	M("hasMoreElements", "()Z", keys_has_more), M("nextElement", "()Ljava/lang/Object;", keys_next),
+};
+static const uint16_t keys_refs[] = {offsetof(struct j2me_util_Keys, items)};
+static RtClass *const keys_ifaces[] = {&java_util_Enumeration__class};
+
+RtClass j2me_util_Keys__class = {
+	.name = "j2me/util/Keys", .super = &java_lang_Object__class, .interfaces = keys_ifaces, .ninterfaces = 1,
+	.size = sizeof(struct j2me_util_Keys), .refs = keys_refs, .nrefs = 1,
+	.methods = keys_methods, .nmethods = sizeof(keys_methods) / sizeof(keys_methods[0]), .init_state = RT_INIT_DONE,
+};
+
+/* ---------------------------------------------------------------- Hashtable */
+
 static const RtMethod hashtable_methods[] = {
+	M("keys", "()Ljava/util/Enumeration;", java_util_Hashtable_keys__),
 	M("get", "(Ljava/lang/Object;)Ljava/lang/Object;", java_util_Hashtable_get__Ljava_lang_Object_2),
 	M("put", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", java_util_Hashtable_put__Ljava_lang_Object_2Ljava_lang_Object_2),
 	M("remove", "(Ljava/lang/Object;)Ljava/lang/Object;", java_util_Hashtable_remove__Ljava_lang_Object_2),

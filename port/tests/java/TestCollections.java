@@ -1,5 +1,6 @@
 // java.util: Vector, Hashtable (Integer, String and custom keys with equals/hashCode), Random with a seed
 // (the 48-bit LCG must give the same numbers as Java).
+import java.util.Enumeration;
 import java.util.Hashtable;
 import java.util.Random;
 import java.util.Vector;
@@ -68,6 +69,27 @@ public class TestCollections {
         System.out.println(h.size());
         System.out.println((String) h.get(new Integer(151)));
         System.out.println(h.get(new Integer(150)) == null);
+        keys(h);
+    }
+
+    // The order of keys() differs from Java's: only what does not depend on it is printed.
+    static void keys(Hashtable h) {
+        int count = 0, hashes = 0;
+        Enumeration e = h.keys();
+        while (e.hasMoreElements()) {
+            Object k = e.nextElement();
+            count++;
+            if (!(k instanceof Point))
+                hashes += k.hashCode();
+        }
+        System.out.println(count);
+        System.out.println(hashes);
+        System.out.println(new Hashtable().keys().hasMoreElements());
+        try {
+            e.nextElement();
+        } catch (java.util.NoSuchElementException x) {
+            System.out.println("NSEE");
+        }
     }
 
     static void randoms() {
