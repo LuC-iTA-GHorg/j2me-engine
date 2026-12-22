@@ -4,13 +4,9 @@
  */
 #include "mixer.h"
 #include "audio.h"
+#include "rt_clock.h"
 
 #include <string.h>
-#include <time.h>
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#endif
 
 typedef struct {
 	Seq *q;
@@ -26,21 +22,6 @@ static int device_tried, device_ok;
 /* wall-clock rendering without a device */
 static int64_t clock_start_ms, clock_frames;
 static float scratch[1024 * 2];
-
-static int64_t wall_ms(void)
-{
-#ifdef _WIN32
-	/* 100 ns ticks since 1601 -> ms since 1970; MinGW's time.h has no TIME_UTC for timespec_get */
-	FILETIME ft;
-	GetSystemTimeAsFileTime(&ft);
-	uint64_t ticks = ((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
-	return (int64_t)(ticks / 10000 - 11644473600000ULL);
-#else
-	struct timespec ts;
-	timespec_get(&ts, TIME_UTC);
-	return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
-#endif
-}
 
 void mixer_lock(void) { audio_lock(); }
 void mixer_unlock(void) { audio_unlock(); }
@@ -128,7 +109,7 @@ void mixer_pump(void)
 {
 	if (device_ok || nslots == 0)
 		return;
-	int64_t now = wall_ms();
+	int64_t now = rt_time_millis();
 	if (!clock_start_ms) {
 		clock_start_ms = now;
 		clock_frames = 0;

@@ -7,6 +7,7 @@
 #define J2ME_JL_H
 
 #include "rt.h"
+#include "rt_clock.h"
 
 /* ---------------------------------------------------------------- layouts */
 
@@ -123,7 +124,6 @@ void jl_throwable_print(jref t);                      /* printStackTrace() on st
 /* ---------------------------------------------------------------- system (jl_system.c, rt_platform.c) */
 
 void jl_init(void);                                   /* System.out and other static state */
-jlong rt_time_millis(void);
 void rt_platform_sleep(jlong ms);
 /* Called by Thread.sleep / Thread.yield: the MIDP layer installs a hook that pumps events and paints. The
  * previous hook is returned so that the new one can chain to it; NULL restores the plain platform sleep. */

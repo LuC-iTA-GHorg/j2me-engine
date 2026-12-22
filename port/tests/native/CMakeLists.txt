@@ -10,6 +10,7 @@ include(${ENGINE_PORT}/cmake/release.cmake)
 
 set(media ${ENGINE_PORT}/src/media)
 set(rms ${ENGINE_PORT}/src/rms)
+set(rt ${ENGINE_PORT}/src/rt)
 
 # Synthesizer: TinySoundFont when third_party/tsf.h exists, else the silent one (same choice as the engine).
 if(EXISTS ${ENGINE_PORT}/third_party/tsf.h)
@@ -19,12 +20,12 @@ else()
     set(synth_sources ${media}/synth_none.c)
 endif()
 
-add_library(media_core STATIC ${media}/smf.c ${media}/seq.c ${media}/mixer.c ${media}/audio_null.c ${synth_sources})
-target_include_directories(media_core PUBLIC ${media})
+add_library(media_core STATIC ${media}/smf.c ${media}/seq.c ${media}/mixer.c ${media}/audio_null.c ${rt}/rt_clock.c ${synth_sources})
+target_include_directories(media_core PUBLIC ${media} ${rt})
 j2me_warnings(media_core)
 
-add_library(rms_core STATIC ${rms}/rms_os.c ${rms}/rms_store.c ${rms}/rms_file.c ${rms}/rms_names.c)
-target_include_directories(rms_core PUBLIC ${rms})
+add_library(rms_core STATIC ${rms}/rms_os.c ${rms}/rms_store.c ${rms}/rms_file.c ${rms}/rms_names.c ${rt}/rt_clock.c)
+target_include_directories(rms_core PUBLIC ${rms} ${rt})
 j2me_warnings(rms_core)
 
 add_executable(smf_test smf_test.c)
@@ -32,8 +33,9 @@ target_link_libraries(smf_test PRIVATE media_core)
 j2me_warnings(smf_test)
 
 # The sequencer and the mixer with the counting synthesizer of fake_synth.c instead of a real one.
-add_executable(seq_test seq_test.c fake_synth.c ${media}/smf.c ${media}/seq.c ${media}/mixer.c ${media}/audio_null.c)
-target_include_directories(seq_test PRIVATE ${media})
+add_executable(seq_test seq_test.c fake_synth.c ${media}/smf.c ${media}/seq.c ${media}/mixer.c ${media}/audio_null.c
+    ${rt}/rt_clock.c)
+target_include_directories(seq_test PRIVATE ${media} ${rt})
 j2me_warnings(seq_test)
 
 add_executable(rms_test rms_test.c)

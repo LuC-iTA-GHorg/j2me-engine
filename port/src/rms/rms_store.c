@@ -3,6 +3,7 @@
  * size limit, version and modification time. Persistence is rms_file.c. Reliability: certain.
  */
 #include "rms.h"
+#include "rt_clock.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -19,7 +20,7 @@ RmsStore *rms_store_new(const char *name)
 	}
 	strcpy(s->name, name);
 	s->next_id = 1;
-	s->modified_ms = rms_os_now_ms();
+	s->modified_ms = rt_time_millis();
 	return s;
 }
 
@@ -37,7 +38,7 @@ void rms_store_free(RmsStore *s)
 static void touch(RmsStore *s)
 {
 	s->version++;
-	s->modified_ms = rms_os_now_ms();
+	s->modified_ms = rt_time_millis();
 }
 
 static uint8_t *copy_bytes(const uint8_t *data, uint32_t len)

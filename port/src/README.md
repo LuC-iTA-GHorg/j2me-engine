@@ -5,7 +5,7 @@ The architecture and the native ABI are described in [docs/ENGINE.md](../../docs
 
 | Folder | Content |
 |---|---|
-| `rt/` | core: object and class layout (`rt.h`), Java arithmetic (`rt_ops.h`), GC, classes and dispatch, exceptions, strings, startup |
+| `rt/` | core: object and class layout (`rt.h`), Java arithmetic (`rt_ops.h`), GC, classes and dispatch, exceptions, strings, clock, startup |
 | `java/` | `java.lang` (Object, String, StringBuffer, Integer, Math, System, Thread, exceptions…), `java.util`, `java.io` |
 | `jar/` | ZIP reader, manifest and the one raw DEFLATE decoder and encoder of the engine (`j2me_deflate`: translator, runtime, M3G module) |
 | `midp/` | MIDlet lifecycle |

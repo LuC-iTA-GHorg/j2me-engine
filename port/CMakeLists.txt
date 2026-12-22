@@ -76,6 +76,7 @@ add_library(j2me_rt STATIC
     src/rt/rt_exc.c
     src/rt/rt_string.c
     src/rt/rt_platform.c
+    src/rt/rt_clock.c
     src/rt/rt_main.c
     src/java/jl_object.c
     src/java/jl_number.c
