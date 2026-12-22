@@ -46,7 +46,6 @@ int dump_textures(const M3GFile *f, const char *outdir, const char *hd_dir);
 
 void scene_game_camera(M3GCamera *cam, float fov, int w, int h);
 void scene_translation(M3GMatrix *m, float x, float y, float z);
-void scene_project(const M3GCamera *cam, const M3GMatrix *cam_to_world, int w, int h, float p[4]);
 float scene_game_camera_z(int w, int h);
 void scene_prepare_game_mesh(M3GMesh *m);
 

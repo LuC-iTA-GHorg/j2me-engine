@@ -26,7 +26,7 @@ void scene_translation(M3GMatrix *m, float x, float y, float z)
 }
 
 /* Projects a point like the game does: view, projection, then to screen pixels. */
-void scene_project(const M3GCamera *cam, const M3GMatrix *cam_to_world, int w, int h, float p[4])
+static void scene_project(const M3GCamera *cam, const M3GMatrix *cam_to_world, int w, int h, float p[4])
 {
     M3GMatrix view = *cam_to_world, proj;
     m3g_mat_invert(&view);

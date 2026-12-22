@@ -39,7 +39,8 @@ static void cells3(const uint32_t n[9], uint32_t o[9])
 	o[8] = hf ? f : e;
 }
 
-void icon_scale3x(const uint8_t *rgba, int w, int h, uint8_t *out)
+/* Scale3x (AdvMAME3x) enlargement of an RGBA image: out must hold (3w)*(3h)*4 bytes. */
+static void icon_scale3x(const uint8_t *rgba, int w, int h, uint8_t *out)
 {
 	for (int y = 0; y < h; y++)
 		for (int x = 0; x < w; x++) {
