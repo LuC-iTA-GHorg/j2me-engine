@@ -8,7 +8,7 @@ rem tools\jdk, see setup_tools.bat test; without one the tests are skipped). Env
 rem except GAME_NAME, GAME_MIDLET and one of GAME_JAR and GAME_VERSIONS, which select a game build:
 rem   GAME_ROOT     folder of the game project; the output goes to GAME_ROOT\build (default: this folder)
 rem   GAME_NAME     name of the executable, e.g. towerbloxx: it enables the game build
-rem   GAME_MIDLET   class of the MIDlet in the JAR
+rem   GAME_MIDLET   class of the MIDlet in the JAR (pkg/Game if it is in a package)
 rem   GAME_VERSIONS list of versions of a port: tools\check_jar.ps1 finds the player's JAR and says if it is compatible
 rem                 before anything is downloaded; it needs more variables (docs\JAR-CHECK.md)
 rem   GAME_JAR      without GAME_VERSIONS, the JAR to build, with no check (never copied into a repository)

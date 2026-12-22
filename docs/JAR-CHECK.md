@@ -32,9 +32,10 @@ from the command line of `cmd.exe` (`%cmdcmdline%`), which still has it whole. T
 
 ## 3. The port's side
 
-`build.bat` of a port sets `GAME_ROOT`, `GAME_NAME`, `GAME_TITLE`, `GAME_MIDLET`, `GAME_FILES`, `GAME_VERSIONS` (the list),
-`BUILD_ARGS` (its arguments) and `BUILD_DIR` (the current folder), and calls `engine\build.bat`. When a double click or a dropped
-file started it, it waits for a key at the end, or the window would close before the player can read.
+`build.bat` of a port sets `GAME_ROOT`, `GAME_NAME`, `GAME_TITLE`, `GAME_MIDLET` (`pkg/Game` for a class in a package),
+`GAME_FILES`, `GAME_VERSIONS` (the list), `BUILD_ARGS` (its arguments) and `BUILD_DIR` (the current folder), and calls
+`engine\build.bat`. When a double click or a dropped file started it, it waits for a key at the end, or the window would close
+before the player can read.
 
 The list is a text file, one entry per line, fields separated by `|`; lines that start with `#` are comments:
 

@@ -18,11 +18,11 @@ function Test-NameHas($info, [string] $title) {
 }
 
 # The class of the MIDlet must be there. A repacked copy may have another name or start another class, so two of these
-# three are enough: the name of the game, the class in the manifest, the files of the game.
+# three are enough: the name of the game, the class in the manifest (with dots, "pkg.Game" for pkg/Game), the files of the game.
 function Test-IsGame($info, [string] $title, [string] $class, [string] $files) {
 	if (-not $info.Names.Contains("$class.class")) { return $false }
 	$missing = @($files.Split(' ') | Where-Object { -not $info.Names.Contains($_) })
-	$signs = @((Test-NameHas $info $title), ($info.Midlets -ccontains $class), ($missing.Count -eq 0))
+	$signs = @((Test-NameHas $info $title), ($info.Midlets -ccontains $class.Replace("/", ".")), ($missing.Count -eq 0))
 	return @($signs | Where-Object { $_ }).Count -ge 2
 }
 

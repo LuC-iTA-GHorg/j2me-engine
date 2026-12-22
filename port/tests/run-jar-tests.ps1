@@ -94,6 +94,10 @@ function Test-Answers([string]$good, $game) {
     $uses = New-Jar "$Work\j\u.jar" "Test Bloxx" "Game" ($game + @{ "a.class" = "xx com/maker/3d/Figure" })
     Test-Check "refused library" $uses 1 "Why: it needs another library"
     Test-Check "similar name" (New-Jar "$Work\j\s.jar" "Test Bloxx 2" "Two" @{ "Two.class" = "2" }) 1 "the name is similar"
+    $packed = New-Jar "$Work\j\packed.jar" "Another name" "pkg.Game" @{ "pkg/Game.class" = "p"; "r0" = "r"; "l0" = "l" }
+    $env:GAME_MIDLET = "pkg/Game"
+    Test-Check "MIDlet in a package, another name" $packed 0 "Not tested: Another name" "y"
+    $env:GAME_MIDLET = "Game"
     Test-Check "another game" (New-Jar "$Work\j\o.jar" "Snake" "Game" @{ "Game.class" = "s" }) 1 "Why: this is another game"
     Test-Check "a program without MIDlet" (New-Jar "$Work\j\pc.jar" "" "" @{ "Main.class" = "m" }) 1 "this is not a Java phone game"
     Test-Check "an archive with the game inside" (New-Jar "$Work\j\a.zip" "" "" @{ "in/game.jar" = "g" }) 1 "extract in/game.jar"
