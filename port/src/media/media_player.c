@@ -41,7 +41,7 @@ void media_player_sync(struct media_MidiPlayer *p)
 	media_post_event(self, MEDIA_EV_END);
 }
 
-void media_player_release(struct media_MidiPlayer *p)
+static void media_player_release(struct media_MidiPlayer *p)
 {
 	Seq *q = p->seq;
 	p->seq = NULL;

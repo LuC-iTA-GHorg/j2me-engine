@@ -7,7 +7,7 @@ target_include_directories(m3g PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # (tools/m3gview) gets it here.
 if(NOT TARGET j2me_deflate)
     set(jar_dir ${CMAKE_CURRENT_SOURCE_DIR}/../jar)
-    add_library(j2me_deflate STATIC ${jar_dir}/inflate.c ${jar_dir}/deflate.c)
+    add_library(j2me_deflate STATIC ${jar_dir}/bytes.c ${jar_dir}/inflate.c ${jar_dir}/deflate.c)
     target_include_directories(j2me_deflate PUBLIC ${jar_dir})
 endif()
 target_link_libraries(m3g PUBLIC SDL2::SDL2)

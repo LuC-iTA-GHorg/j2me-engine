@@ -29,8 +29,6 @@ typedef struct {
 int flow_analyze(const ClassFile *c, const Method *m, Flow *f);
 void flow_free(Flow *f);
 
-/* Effect of the instruction at pc; returns -1 for an unsupported instruction. */
-int flow_effect(const ClassFile *c, const Method *m, uint32_t pc, Effect *e);
 /* Stack shuffles: number of words consumed and the pattern of produced words (bottom to top, '1' = top). */
 void flow_shuffle(uint8_t op, int *consume, const char **pattern);
 

@@ -80,9 +80,6 @@ typedef struct LcdGlyph {
 
 enum { LCD_GLYPH_ROWS = 12, LCD_GLYPH_BASE = 10 }; /* the baseline is under row 9 */
 const LcdGlyph *lcd_glyph(jint ch);                /* never NULL: unknown characters give '?' */
-int lcd_font_height(jref font);
-int lcd_font_baseline(jref font);
-int lcd_font_chars_width(jref font, const jchar *s, int n);
 void lcd_font_draw(jref g, jref font, const jchar *s, int n, int x, int y, int anchor);
 
 /* ---------------------------------------------------------------- keys (lcd_keys.c) */
@@ -94,7 +91,6 @@ enum {
 };
 int lcd_key_from_sdl(int sdl_keycode);   /* phone key code, or 0 if the PC key is not mapped */
 int lcd_key_from_name(const char *name); /* names of the test script ("fire", "soft1", "5"...), 0 if unknown */
-int lcd_letter_key(int ch);               /* digit key of a letter a-z or A-Z on the E.161 keypad, 0 if none or --letter-keys 0 */
 jint lcd_game_action(jint key);          /* Canvas.getGameAction */
 jint lcd_key_code(jint action);          /* Canvas.getKeyCode */
 const char *lcd_key_name(jint key);      /* Canvas.getKeyName; NULL for a code no key sends */

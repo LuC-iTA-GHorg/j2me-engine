@@ -47,12 +47,12 @@ static const uint8_t *metric(jref f)
 static int bold(jref f) { return f && (FT(f)->style & STYLE_BOLD); }
 static int pad_top(jref f) { return metric(f)[1] - LCD_GLYPH_BASE; }
 
-int lcd_font_height(jref f) { return metric(f)[0]; }
-int lcd_font_baseline(jref f) { return metric(f)[1]; }
+static int lcd_font_height(jref f) { return metric(f)[0]; }
+static int lcd_font_baseline(jref f) { return metric(f)[1]; }
 
 static int advance(jref f, const LcdGlyph *g) { return metric(f)[2] ? metric(f)[2] : g->width + bold(f); }
 
-int lcd_font_chars_width(jref f, const jchar *s, int n)
+static int lcd_font_chars_width(jref f, const jchar *s, int n)
 {
 	int w = 0;
 	for (int i = 0; i < n; i++)

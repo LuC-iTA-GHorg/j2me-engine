@@ -12,7 +12,4 @@
  * written, or -1 on a malformed stream or when dst is too small. */
 long inflate_raw(const uint8_t *src, size_t src_len, uint8_t *dst, size_t dst_len);
 
-/* CRC-32 (zip polynomial) of data[0..len). */
-uint32_t crc32_zip(const uint8_t *data, size_t len);
-
 #endif

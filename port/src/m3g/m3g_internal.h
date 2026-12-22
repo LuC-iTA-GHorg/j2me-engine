@@ -100,7 +100,4 @@ M3GObject *m3g_parse_vertex_buffer(M3GLoadCtx *c, M3GReader *r);
 M3GObject *m3g_parse_strip_array(M3GLoadCtx *c, M3GReader *r);
 M3GObject *m3g_parse_mesh(M3GLoadCtx *c, M3GReader *r);
 
-/* Frees an object and what it owns (not the objects it points to). */
-void m3g_object_free(M3GObject *o);
-
 #endif

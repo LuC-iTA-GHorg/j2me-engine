@@ -70,7 +70,6 @@ unsigned long rms_os_pid(void);                      /* id of this process */
 int rms_os_exists(const char *path);
 /* Calls cb(name, user) for every file of dir whose name ends with suffix; returns the count, -1 if no dir. */
 int rms_os_list(const char *dir, const char *suffix, void (*cb)(const char *name, void *user), void *user);
-int64_t rms_os_now_ms(void);
 /* Locks the file path for this process until it ends; 0 if this process holds it, -1 if another one does (or no
  * file can be made). One lock per process: the first path that succeeds is kept. */
 int rms_os_lock(const char *path);

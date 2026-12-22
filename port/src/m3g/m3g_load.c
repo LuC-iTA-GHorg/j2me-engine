@@ -7,6 +7,7 @@
  */
 #include <stdarg.h>
 
+#include "bytes.h"
 #include "m3g.h"
 #include "m3g_zlib.h"
 #include "m3g_internal.h"
@@ -56,11 +57,6 @@ int m3g_fail(M3GLoadCtx *c, const char *fmt, ...)
         va_end(ap);
     }
     return -1;
-}
-
-static uint32_t le32(const uint8_t *p)
-{
-    return p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
 static int grow(M3GLoadCtx *c)
@@ -156,7 +152,7 @@ static int parse_chunks(M3GLoadCtx *c, const uint8_t *p, size_t n, int section, 
             return m3g_fail(c, "truncated object chunk");
         }
         type = p[pos];
-        len = le32(p + pos + 1);
+        len = rd_le32(p + pos + 1);
         pos += 5;
         if (len > n - pos) {
             return m3g_fail(c, "object chunk longer than its section");
@@ -197,12 +193,12 @@ static int parse_section(M3GLoadCtx *c, const uint8_t *file, size_t size, size_t
     if (size - *pos < 13) {
         return m3g_fail(c, "truncated section header");
     }
-    total = le32(s + 1);
-    ulen = le32(s + 5);
+    total = rd_le32(s + 1);
+    ulen = rd_le32(s + 5);
     if (total < 13 || total > size - *pos) {
         return m3g_fail(c, "bad section length");
     }
-    if (m3g_adler32(1, s, total - 4) != le32(s + total - 4)) {
+    if (m3g_adler32(1, s, total - 4) != rd_le32(s + total - 4)) {
         return m3g_fail(c, "section %d: bad Adler-32 checksum", section);
     }
     if (s[0] == 0) {

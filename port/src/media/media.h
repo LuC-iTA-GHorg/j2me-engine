@@ -50,7 +50,6 @@ void media_forget(jref player);                         /* drops its queued even
 /* media_player.c */
 float media_gain(const struct media_MidiPlayer *p);
 void media_player_sync(struct media_MidiPlayer *p);     /* STARTED -> PREFETCHED when the audio thread ended it */
-void media_player_release(struct media_MidiPlayer *p);  /* frees the sequencer and the song */
 
 /* media_manager.c: Player.getControl and getControls (the VolumeControl of the player) */
 jref media_player_get_control(jref self, jref name);

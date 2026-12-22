@@ -1,6 +1,6 @@
 /*
- * rt_platform.c - the few operating system services of the Java runtime: wall-clock time in milliseconds,
- * sleeping, the JAR next to the executable, console output. Platform differences stay in this module. Reliability: certain.
+ * rt_platform.c - the few operating system services of the Java runtime:
+ * sleeping (the clock is rt_clock.c), the JAR next to the executable, console output. Platform differences stay in this module. Reliability: certain.
  */
 #include "jl.h"
 
@@ -12,21 +12,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #endif
-
-jlong rt_time_millis(void)
-{
-#ifdef _WIN32
-	/* 100 ns ticks since 1601 -> ms since 1970; MinGW's time.h has no TIME_UTC for timespec_get */
-	FILETIME ft;
-	GetSystemTimeAsFileTime(&ft);
-	uint64_t ticks = ((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
-	return (jlong)(ticks / 10000 - 11644473600000ULL);
-#else
-	struct timespec ts;
-	timespec_get(&ts, TIME_UTC);
-	return (jlong)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
-#endif
-}
 
 void rt_platform_sleep(jlong ms)
 {

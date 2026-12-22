@@ -37,7 +37,7 @@ static const struct { const char *name; int key; } names[] = {
 };
 
 /* ITU E.161: the digit printed on the phone key that carries each letter, a to z. */
-int lcd_letter_key(int ch)
+static int lcd_letter_key(int ch)
 {
 	static const char digit[] = "22233344455566677778889999";
 	if (ch >= 'A' && ch <= 'Z')

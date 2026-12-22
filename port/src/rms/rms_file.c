@@ -8,6 +8,7 @@
  * Reliability: certain (own format).
  */
 #include "rms.h"
+#include "bytes.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -15,21 +16,10 @@
 #define FORMAT 1
 #define MAX_FILE (RMS_MAX_BYTES + (1u << 20))
 
-static uint32_t crc32(const uint8_t *p, size_t n)
-{
-	uint32_t crc = 0xFFFFFFFFu;
-	for (size_t i = 0; i < n; i++) {
-		crc ^= p[i];
-		for (int k = 0; k < 8; k++)
-			crc = crc >> 1 ^ (0xEDB88320u & (0u - (crc & 1)));
-	}
-	return ~crc;
-}
-
 static void put32(uint8_t **p, uint32_t v)
 {
-	for (int i = 0; i < 4; i++)
-		*(*p)++ = (uint8_t)(v >> (8 * i));
+	wr_le32(*p, v);
+	*p += 4;
 }
 
 static void put64(uint8_t **p, uint64_t v)
@@ -37,8 +27,6 @@ static void put64(uint8_t **p, uint64_t v)
 	put32(p, (uint32_t)v);
 	put32(p, (uint32_t)(v >> 32));
 }
-
-static uint32_t get32(const uint8_t *p) { return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
 
 int rms_file_save(const RmsStore *s, const char *path)
 {
@@ -66,7 +54,7 @@ int rms_file_save(const RmsStore *s, const char *path)
 			memcpy(p, s->recs[i].data, s->recs[i].len);
 		p += s->recs[i].len;
 	}
-	put32(&p, crc32(buf, (size_t)(p - buf)));
+	put32(&p, crc32_zip(buf, (size_t)(p - buf)));
 
 	char tmp[1100];
 	snprintf(tmp, sizeof tmp, "%s.%lu.tmp", path, rms_os_pid());
@@ -109,7 +97,7 @@ static uint8_t *read_all(const char *path, size_t *size, int *status)
 static RmsStore *parse(const uint8_t *buf, size_t size)
 {
 	const uint8_t *p = buf + 28, *end = buf + size - 4;
-	uint32_t count = get32(buf + 16), name_len = get32(p);
+	uint32_t count = rd_le32(buf + 16), name_len = rd_le32(p);
 	p += 4;
 	if (name_len > RMS_MAX_NAME * 4u || (size_t)(end - p) < name_len)
 		return NULL;
@@ -120,13 +108,13 @@ static RmsStore *parse(const uint8_t *buf, size_t size)
 	RmsStore *s = rms_store_new(name);
 	if (!s)
 		return NULL;
-	int32_t next_id = (int32_t)get32(buf + 12);
+	int32_t next_id = (int32_t)rd_le32(buf + 12);
 	s->next_id = 1;
 	for (uint32_t i = 0; i < count; i++) {
 		if (end - p < 8)
 			goto bad;
-		int32_t id = (int32_t)get32(p);
-		uint32_t len = get32(p + 4);
+		int32_t id = (int32_t)rd_le32(p);
+		uint32_t len = rd_le32(p + 4);
 		p += 8;
 		if ((size_t)(end - p) < len || id <= 0 || (s->count && id <= s->recs[s->count - 1].id))
 			goto bad;
@@ -137,9 +125,9 @@ static RmsStore *parse(const uint8_t *buf, size_t size)
 	}
 	if (p != end)
 		goto bad;
-	s->version = get32(buf + 8);
+	s->version = rd_le32(buf + 8);
 	s->next_id = next_id;
-	s->modified_ms = (int64_t)((uint64_t)get32(buf + 20) | (uint64_t)get32(buf + 24) << 32);
+	s->modified_ms = (int64_t)((uint64_t)rd_le32(buf + 20) | (uint64_t)rd_le32(buf + 24) << 32);
 	return s;
 bad:
 	rms_store_free(s);
@@ -154,7 +142,7 @@ RmsStore *rms_file_load(const char *path, int *status)
 	if (!buf)
 		return NULL;
 	RmsStore *s = NULL;
-	if (size >= 36 && memcmp(buf, "J2RS", 4) == 0 && get32(buf + 4) == FORMAT && crc32(buf, size - 4) == get32(buf + size - 4))
+	if (size >= 36 && memcmp(buf, "J2RS", 4) == 0 && rd_le32(buf + 4) == FORMAT && crc32_zip(buf, size - 4) == rd_le32(buf + size - 4))
 		s = parse(buf, size);
 	free(buf);
 	if (!s)

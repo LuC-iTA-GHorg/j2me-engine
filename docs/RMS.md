@@ -37,7 +37,6 @@ store, create it, add the record" and leave stores with records of both. When th
 temporary files a crashed run left are removed.
 
 **DeviceControl.** `startVibra(freq, ms)`, `stopVibra()` and `setLights(num, level)` check their arguments as
-the Nokia UI API does and call a handler installed with `device_set_vibra_handler` /
-`device_set_lights_handler` (`port/src/device/device.h`). With no handler (the default) they do nothing:
-vibration is a no-op. The one place to attach a gamepad rumble is `device_set_vibra_handler`.
+the Nokia UI API does and do nothing else: a PC has neither device. A gamepad rumble would start and stop in those two
+methods (`port/src/device/nokia_device.c`).
 

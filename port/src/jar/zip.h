@@ -25,9 +25,6 @@ typedef struct {
 	int count;
 } Zip;
 
-/* Reads a file fully into memory. Returns NULL on failure; *size receives its length. */
-uint8_t *zip_read_file(const char *path, size_t *size);
-
 /* Opens a zip file from disk. Returns 0 on success, -1 on failure (message on stderr). */
 int zip_open(Zip *z, const char *path);
 void zip_close(Zip *z);

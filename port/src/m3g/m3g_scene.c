@@ -24,7 +24,8 @@ const char *m3g_type_name(int type)
     return (type >= 0 && type < 23) ? names[type] : "?";
 }
 
-void m3g_object_free(M3GObject *o)
+/* Frees an object and what it owns (not the objects it points to). */
+static void m3g_object_free(M3GObject *o)
 {
     if (!o) {
         return;

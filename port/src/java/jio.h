@@ -41,8 +41,6 @@ extern RtClass java_io_PrintStream__class;
 
 /* in.read() through virtual dispatch (fast path for ByteArrayInputStream): 0..255, -1 at the end. */
 jint jio_read_byte(jref in);
-/* out.write(b) through virtual dispatch (fast path for ByteArrayOutputStream). */
-void jio_write_byte(jref out, jint b);
 /* A ByteArrayInputStream over a copy of data[0..n). */
 jref jio_bais_new(const uint8_t *data, size_t n);
 /* All remaining bytes of an InputStream (malloc'd), for native readers (PNG, MIDI, M3G). */

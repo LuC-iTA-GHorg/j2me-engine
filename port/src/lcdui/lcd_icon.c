@@ -37,7 +37,7 @@ void lcd_window_icon(SDL_Window *w)
 {
 	size_t mfsize = 0, len = 0;
 	char entry[256];
-	int iw, ih;
+	int iw = 0, ih = 0;
 	if (has_exe_icon(w))
 		return;
 	char *mf = (char *)rt_resource_bytes("META-INF/MANIFEST.MF", &mfsize);

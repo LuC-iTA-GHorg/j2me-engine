@@ -5,14 +5,12 @@
  * Windows Vista, used for 256 x 256). Reliability: certain (read back by windres and shown by Explorer).
  */
 #include "j2icon.h"
+#include "bytes.h"
 #include "m3g_png.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-static void le16(uint8_t *p, unsigned v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
-static void le32(uint8_t *p, uint32_t v) { le16(p, v & 0xFFFFu); le16(p + 2, v >> 16); }
 
 /* BITMAPINFOHEADER, pixels and AND mask of one square image (malloc'd). */
 static uint8_t *bmp_image(const uint8_t *rgba, int s, size_t *len)
@@ -21,12 +19,12 @@ static uint8_t *bmp_image(const uint8_t *rgba, int s, size_t *len)
 	uint8_t *b = calloc(40 + pix + mask_row * (size_t)s, 1);
 	if (!b)
 		return NULL;
-	le32(b, 40);
-	le32(b + 4, (uint32_t)s);
-	le32(b + 8, (uint32_t)(2 * s));
-	le16(b + 12, 1);
-	le16(b + 14, 32);
-	le32(b + 20, (uint32_t)(pix + mask_row * (size_t)s));
+	wr_le32(b, 40);
+	wr_le32(b + 4, (uint32_t)s);
+	wr_le32(b + 8, (uint32_t)(2 * s));
+	wr_le16(b + 12, 1);
+	wr_le16(b + 14, 32);
+	wr_le32(b + 20, (uint32_t)(pix + mask_row * (size_t)s));
 	for (int y = 0; y < s; y++)
 		for (int x = 0; x < s; x++) {
 			const uint8_t *p = rgba + ((size_t)y * (size_t)s + (size_t)x) * 4;
@@ -58,15 +56,15 @@ int j2icon_write_ico(const char *path, uint8_t *const *imgs, const int *sizes, i
 	}
 	FILE *f = ok ? fopen(path, "wb") : NULL;
 	if (f) {
-		le16(head + 4, (unsigned)n);
+		wr_le16(head + 4, (unsigned)n);
 		fwrite(head, 1, 6, f);
 		for (int i = 0; i < n; i++) {
 			memset(entry, 0, sizeof entry);
 			entry[0] = entry[1] = (uint8_t)(sizes[i] >= 256 ? 0 : sizes[i]);
-			le16(entry + 4, 1);
-			le16(entry + 6, 32);
-			le32(entry + 8, (uint32_t)len[i]);
-			le32(entry + 12, offset);
+			wr_le16(entry + 4, 1);
+			wr_le16(entry + 6, 32);
+			wr_le32(entry + 8, (uint32_t)len[i]);
+			wr_le32(entry + 12, offset);
 			offset += (uint32_t)len[i];
 			fwrite(entry, 1, 16, f);
 		}

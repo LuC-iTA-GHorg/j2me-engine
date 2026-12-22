@@ -9,7 +9,7 @@ class such as `javax/microedition/lcdui/Graphics`.
 | Layer | Folder | What it does |
 |---|---|---|
 | Translator `j2c` | `port/tools/j2c/` | reads the classes of a JAR, writes one C file per class plus a header and an entry file |
-| JAR reader | `port/src/jar/` | ZIP directory and an own raw-inflate decoder (RFC 1951); used by `j2c` and at run time for resources |
+| JAR reader | `port/src/jar/` | byte helpers, ZIP directory and an own raw-inflate decoder (RFC 1951); used by `j2c` and at run time for resources |
 | Core runtime | `port/src/rt/` | objects, arrays, classes, GC, exceptions, dispatch, Java arithmetic, startup |
 | Java library | `port/src/java/` | `java.lang`, `java.util`, `java.io` implemented in C |
 | MIDP | `port/src/midp/` | MIDlet lifecycle |
@@ -371,7 +371,7 @@ MMAPI ([AUDIO.md](AUDIO.md)), RMS and DeviceControl ([RMS.md](RMS.md)) are real,
 | reflection | only `getClass().getName()`, `Class.forName` is absent |
 | sound | MIDI only, no `Long` in event data, no tone or WAV players ([AUDIO.md](AUDIO.md), section 6) |
 | record stores | no `RecordEnumeration` and its helpers; 4 MiB of data per store |
-| vibration | no-op until a handler is installed ([RMS.md](RMS.md)); `Display.vibrate` returns false |
+| vibration, lights | no effect ([RMS.md](RMS.md)); `Display.vibrate` returns false |
 | network | none, by design: `Connector.open` throws `ConnectionNotFoundException` for every name (HTTP, SMS) |
 | high-level screens | `Form` and `TextField` are not drawn ([LCDUI.md](LCDUI.md), section 10) |
 
@@ -386,11 +386,11 @@ GC stress loop. The JDK is used only here; the engine and the games never need i
 
 Two more scripts cover sound, record stores and devices ([AUDIO.md](AUDIO.md), section 7); both write only
 outside the repository (`%TEMP%`, or `-Work`):
-
 - `port/tests/run-jar-tests.ps1`: the check of the player's JAR ([JAR-CHECK.md](JAR-CHECK.md), section 5); no compiler needed.
 - `port/tests/run-native-tests.ps1 [-Cmake <exe>]`: C programs with no Java (SMF reader, sequencer and mixer with a
   synthesizer that counts the notes it gets, `tests/native/fake_synth.c`, record store and file format, M3G loader on
-  files and PNG reader and writer on images built by the test, the `j2sf2` SoundFont tool); also builds `midirender` (MIDI to WAV).
+  files and PNG reader and writer on images built by the test, the `j2sf2` SoundFont tool); also builds two tools,
+  `midirender` and `compare_audio` ([AUDIO.md](AUDIO.md), section 7).
 - `port/tests/run-device-tests.ps1 -Jdk <JDK> -MidpApi <jar> [-Sdl2 <folder>]`: Java programs of
   `port/tests/device/`, translated, run and compared with hand-written `.expected` files; the record store test
   runs twice on one data folder to show that saves are read again; `LcduiTest` draws on mutable images (fonts,

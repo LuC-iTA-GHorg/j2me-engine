@@ -152,7 +152,9 @@ the listeners one by one. A listener may call `start()`, `stop()` or `close()` o
 - `port/tests/native/` (`run-native-tests.ps1`): SMF parser (tempo changes, SMPTE, running status, two tracks,
   format 2, damaged files); the `j2sf2` tool on a JAR, songs and a SoundFont built by the test (samples kept,
   layout, sound); sequencer timing, passes, pause, seek and the mixer queue; RMS store, limit, file
-  round trip, missing and damaged files, names, listing. `midirender` renders a MIDI file to a WAV.
+  round trip, missing and damaged files, names, listing. `midirender` renders a MIDI file to a WAV; `compare_audio
+  <game.jar> <whole.sf2> <reduced.sf2>` plays every song of a game with both SoundFonts and prints the differences
+  quoted in section 3.
 - `port/tests/device/` (`run-device-tests.ps1`): Java programs translated with `j2c` and run. `MidiTest`: a MIDI
   file built in the test through `Manager`, states, exceptions, `setLoopCount`, `endOfMedia` on the game thread,
   restart from the listener, `VolumeControl`. `RmsTest`: records, exceptions, a game-style save, and a second

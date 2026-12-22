@@ -66,7 +66,8 @@ void java_io_ByteArrayOutputStream_reset__(jref self) { BAOS(self)->count = 0; }
 void java_io_OutputStream_close__(jref self) { (void)self; }
 void java_io_OutputStream_flush__(jref self) { (void)self; }
 
-void jio_write_byte(jref out, jint b)
+/* out.write(b) through virtual dispatch (fast path for ByteArrayOutputStream). */
+static void jio_write_byte(jref out, jint b)
 {
 	if (out->cls == &java_io_ByteArrayOutputStream__class)
 		java_io_ByteArrayOutputStream_write__I(out, b);

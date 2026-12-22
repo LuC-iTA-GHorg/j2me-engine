@@ -110,7 +110,8 @@ static int other_effect(const ClassFile *c, const uint8_t *code, uint32_t pc, Ef
 	return 0;
 }
 
-int flow_effect(const ClassFile *c, const Method *m, uint32_t pc, Effect *e)
+/* Effect of the instruction at pc; returns -1 for an unsupported instruction. */
+static int flow_effect(const ClassFile *c, const Method *m, uint32_t pc, Effect *e)
 {
 	uint8_t op = m->code[pc];
 	memset(e, 0, sizeof(*e));

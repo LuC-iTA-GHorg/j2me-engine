@@ -4,15 +4,11 @@
  * that knows about Windows. On Windows files are opened sharing read, write and delete, so that a reader never
  * makes another process's delete or replace fail, and a call that meets a passing lock (another process, an
  * antivirus scan) tries again for up to a second. Reliability: certain.
- *
- * codecheck: allow dup - temporary (2026-12-21): rms_os_now_ms is the same as wall_ms of media/mixer.c, found when the
- * rule came; listed in HANDOFF.md of the dev repositories, the cleanup session keeps one copy and removes this line.
  */
 #include "rms.h"
 
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -44,21 +40,6 @@ static int missing_error(DWORD e) { return e == ERROR_FILE_NOT_FOUND || e == ERR
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
-
-int64_t rms_os_now_ms(void)
-{
-#ifdef _WIN32
-	/* 100 ns ticks since 1601 -> ms since 1970; MinGW's time.h has no TIME_UTC for timespec_get */
-	FILETIME ft;
-	GetSystemTimeAsFileTime(&ft);
-	uint64_t ticks = ((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
-	return (int64_t)(ticks / 10000 - 11644473600000ULL);
-#else
-	struct timespec ts;
-	timespec_get(&ts, TIME_UTC);
-	return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
-#endif
-}
 
 int rms_os_data_dir(char *out, size_t n)
 {

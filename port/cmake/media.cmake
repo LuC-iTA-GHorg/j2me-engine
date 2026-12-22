@@ -12,7 +12,7 @@ function(j2me_add_media target)
         ${media_dir}/media_font.c ${media_dir}/media_events.c ${media_dir}/media_player.c ${media_dir}/media_manager.c
         src/rms/rms_os.c src/rms/rms_store.c src/rms/rms_file.c src/rms/rms_suite.c src/rms/rms_names.c src/rms/rms_java.c src/rms/rms_records.c
         src/device/nokia_device.c)
-    target_include_directories(${target} PUBLIC src/media src/rms src/device)
+    target_include_directories(${target} PUBLIC src/media src/rms)
 
     if(J2ME_AUDIO_SDL)
         find_package(SDL2 CONFIG QUIET)
