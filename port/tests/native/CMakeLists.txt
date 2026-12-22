@@ -1,4 +1,4 @@
-# Native tests of the media, RMS and M3G loader modules (no Java, no translated game) and the midirender tool.
+# Native tests of the media, RMS and M3G loader modules (no Java, no translated game) and the midirender and compare_audio tools.
 # Built by run-native-tests.ps1: cmake -S <this folder> -B <build> -DENGINE_PORT=<port folder>
 cmake_minimum_required(VERSION 3.16)
 project(j2me_native_tests C)
@@ -72,7 +72,7 @@ target_include_directories(png_test PRIVATE ${m3g})
 target_link_libraries(png_test PRIVATE jar_core)
 j2me_warnings(png_test)
 
-# The tool that reduces the SoundFont (it needs TinySoundFont, like the tool itself).
+# The tool that reduces the SoundFont and compare_audio, which checks its result on a game (both need TinySoundFont).
 if(EXISTS ${ENGINE_PORT}/third_party/tsf.h)
     set(j2sf2 ${ENGINE_PORT}/tools/j2sf2)
     add_library(sf2_core STATIC ${j2sf2}/jar_songs.c ${j2sf2}/sf2_file.c ${j2sf2}/sf2_reduce.c ${j2sf2}/tsf_voices.c
@@ -84,4 +84,7 @@ if(EXISTS ${ENGINE_PORT}/third_party/tsf.h)
     add_executable(sf2_test sf2_test.c)
     target_link_libraries(sf2_test PRIVATE sf2_core)
     j2me_warnings(sf2_test)
+    add_executable(compare_audio compare_audio.c ${media}/seq.c)
+    target_link_libraries(compare_audio PRIVATE sf2_core)
+    j2me_warnings(compare_audio)
 endif()

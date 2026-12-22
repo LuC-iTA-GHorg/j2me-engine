@@ -386,11 +386,11 @@ GC stress loop. The JDK is used only here; the engine and the games never need i
 
 Two more scripts cover sound, record stores and devices ([AUDIO.md](AUDIO.md), section 7); both write only
 outside the repository (`%TEMP%`, or `-Work`):
-
 - `port/tests/run-jar-tests.ps1`: the check of the player's JAR ([JAR-CHECK.md](JAR-CHECK.md), section 5); no compiler needed.
 - `port/tests/run-native-tests.ps1 [-Cmake <exe>]`: C programs with no Java (SMF reader, sequencer and mixer with a
   synthesizer that counts the notes it gets, `tests/native/fake_synth.c`, record store and file format, M3G loader on
-  files and PNG reader and writer on images built by the test, the `j2sf2` SoundFont tool); also builds `midirender` (MIDI to WAV).
+  files and PNG reader and writer on images built by the test, the `j2sf2` SoundFont tool); also builds two tools,
+  `midirender` and `compare_audio` ([AUDIO.md](AUDIO.md), section 7).
 - `port/tests/run-device-tests.ps1 -Jdk <JDK> -MidpApi <jar> [-Sdl2 <folder>]`: Java programs of
   `port/tests/device/`, translated, run and compared with hand-written `.expected` files; the record store test
   runs twice on one data folder to show that saves are read again; `LcduiTest` draws on mutable images (fonts,

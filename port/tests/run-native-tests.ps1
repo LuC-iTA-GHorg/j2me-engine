@@ -1,7 +1,8 @@
 <#
 run-native-tests.ps1 - tests of the media, M3G and RMS modules that need no Java: the MIDI file reader, the sequencer
 and mixer (silent timing), the M3G loader checks, the PNG reader (plain and Adam7) and writer, the SoundFont tool
-(j2sf2), the record store and its file format. Also builds midirender (MIDI to WAV).
+(j2sf2), the record store and its file format. Also builds midirender (MIDI to WAV)
+and compare_audio (a game with the whole and the reduced SoundFont).
 
   powershell -ExecutionPolicy Bypass -File port\tests\run-native-tests.ps1 [-Cmake <cmake.exe>] [-Work <folder>]
 
