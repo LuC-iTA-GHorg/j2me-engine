@@ -17,10 +17,16 @@ typedef struct Target {
     int scale;
 } Target;
 
+/* Returns 0, or -1 with a message and nothing left open. */
 int target_open(Target *t, int scale, const char *hd_dir, int hd);
 void target_close(Target *t);
 void target_fill(Target *t, uint8_t r, uint8_t g, uint8_t b);
+/* Writes the target as PNG; returns 0, or 1 with a message. */
 int target_save(Target *t, const char *path);
+/* Writes an RGBA image as PNG; returns 0, or 1 with a message (also when rgba is NULL: out of memory). */
+int save_png(const char *path, const uint8_t *rgba, int w, int h);
+/* Bounding box of the decoded vertex positions of a vertex buffer: v = scale * raw + bias. */
+void positions_box(const M3GVertexBuffer *vb, float lo[3], float hi[3]);
 /* Reads a scene description file and renders it (format at the top of m3gview_sceneio.c). */
 int render_scene_file(const M3GFile *f, const char *scene_path, const char *out_png, int scale, const char *hd_dir);
 /* Compares two PNG files: prints difference statistics and writes a side-by-side image (A | B | difference x4). */

@@ -10,14 +10,15 @@ static void dump_image(const M3GImage2D *im)
     printf(" format=%d %dx%d", im->format, im->width, im->height);
 }
 
-
-/* Bounding box of the decoded vertex positions of a vertex buffer: v = scale * raw + bias. */
-static void dump_bbox(const M3GVertexBuffer *vb)
+void positions_box(const M3GVertexBuffer *vb, float lo[3], float hi[3])
 {
     const M3GVertexArray *pa = vb->positions;
-    float lo[3] = {1e30f, 1e30f, 1e30f}, hi[3] = {-1e30f, -1e30f, -1e30f};
     uint32_t i;
     int k;
+    for (k = 0; k < 3; k++) {
+        lo[k] = 1e30f;
+        hi[k] = -1e30f;
+    }
     for (i = 0; i < pa->count; i++) {
         for (k = 0; k < 3; k++) {
             float v = (k < pa->comp_count ? pa->data[i * pa->comp_count + (uint32_t)k] : 0) * vb->pos_scale + vb->pos_bias[k];
@@ -25,6 +26,12 @@ static void dump_bbox(const M3GVertexBuffer *vb)
             if (v > hi[k]) hi[k] = v;
         }
     }
+}
+
+static void dump_bbox(const M3GVertexBuffer *vb)
+{
+    float lo[3], hi[3];
+    positions_box(vb, lo, hi);
     printf(" bbox=[%g..%g, %g..%g, %g..%g]", lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]);
 }
 
