@@ -14,6 +14,8 @@ rem                 before anything is downloaded; it needs more variables (docs
 rem   GAME_JAR      without GAME_VERSIONS, the JAR to build, with no check (never copied into a repository)
 rem   GAME_VERSION  version of the port, a.b.c, and GAME_COPYRIGHT its copyright line (version information of the
 rem                 executable; the name, vendor, version and icon of the game come from the manifest of the JAR)
+rem   GAME_SCREEN   WxH, the screen of a game drawn for one fixed size when its manifest does not give it (docs\LCDUI.md)
+rem   GAME_MUSIC    none: the game has no MIDI music, so no SoundFont is put next to it
 rem   J2ME_TOOLS    folder with w64devkit and SDL2 (default: tools\ of the engine)
 rem A game build translates the JAR into build\gen with j2c, compiles it with the engine in build\game (on Windows with
 rem the icon of the JAR enlarged and version information, see port\tools\j2icon) and, only when everything worked, puts in
@@ -146,9 +148,9 @@ set "NEW=%OUT%\game\new"
 if exist "%NEW%" rmdir /s /q "%NEW%"
 if exist "%OUT%\game\res" rmdir /s /q "%OUT%\game\res"
 set EXTRA_ARGS="-DENGINE_PORT=%PORT:\=/%" "-DGAME_NAME=%GAME_NAME%" "-DGAME_GEN=%OUT:\=/%/gen" "-DGAME_OUT=%NEW:\=/%" "-DGAME_JAR=%GAME_JAR:\=/%"
-set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_VERSION=%GAME_VERSION%" "-DGAME_COPYRIGHT=%GAME_COPYRIGHT%"
+set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_VERSION=%GAME_VERSION%" "-DGAME_COPYRIGHT=%GAME_COPYRIGHT%" "-DGAME_SCREEN=%GAME_SCREEN%"
 set "FONT=%J2ME_TOOLS%\soundfont\GeneralUser-GS.sf2"
-if exist "%FONT%" set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_SOUNDFONT=%FONT:\=/%"
+if exist "%FONT%" if not "%GAME_MUSIC%"=="none" set EXTRA_ARGS=%EXTRA_ARGS% "-DGAME_SOUNDFONT=%FONT:\=/%"
 call :cmake_build "%PORT%\cmake\game" "%OUT%\game" game || exit /b 1
 if not exist "%NEW%\%GAME_NAME%.exe" ( echo %GAME_NAME%.exe was not produced & exit /b 1 )
 rem The program opens the first JAR next to it: exactly one stays there. First the executable: if the game is running

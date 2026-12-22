@@ -1,9 +1,9 @@
 /*
  * lcd_config.c - options of the lcdui module, read from the command line through rt_option ("--name value"):
  *   --screen WxH        logical screen size reported to the game (default: Nokia-MIDlet-Original-Display-Size of the
- *                      manifest, else 240x320)
+ *                      manifest, else GAME_SCREEN of the build, else 240x320)
  *   --hd-scale 1|2|4    pixels per logical pixel of the drawing target (default 4: Scale4x images; 2: Scale2x)
- *   --window-scale N    initial window size in multiples of the logical size (default 2)
+ *   --window-scale N    initial window size in multiples of the logical size (default 2, 4 for a screen up to 160 high)
  *   --fullscreen 0|1    start in full screen (F11 toggles; default 0)
  *   --hidden 0|1|2      1: no visible window; 2: minimized and not activated (tests of the real window); default 0
  *   --fps N             frames presented per second at most (default 60)
@@ -23,6 +23,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Screen of a game that no manifest attribute gives: GAME_SCREEN of the build of the port ("WxH"). */
+#ifndef LCD_GAME_SCREEN
+#define LCD_GAME_SCREEN "240x320"
+#endif
 
 LcdConfig lcd_cfg = {240, 320, 4, 2, 0, 0, 60, 1, 1, 1, NULL, NULL};
 
@@ -61,6 +66,7 @@ static void screen_from_manifest(void)
 {
 	char text[32];
 	size_t size = 0;
+	set_screen(LCD_GAME_SCREEN, 'x');
 	char *m = (char *)rt_resource_bytes("META-INF/MANIFEST.MF", &size);
 	if (m && manifest_value(m, size, "Nokia-MIDlet-Original-Display-Size", text, sizeof text) > 0)
 		set_screen(text, ',');
@@ -79,6 +85,14 @@ static int screen_option(void)
 	return 0;
 }
 
+/* The window of a small screen starts larger: the largest even multiple of the screen up to 640 pixels high, at least 2. */
+static int window_scale_option(void)
+{
+	int n = 640 / lcd_cfg.height / 2 * 2;
+	lcd_cfg.window_scale = n < 2 ? 2 : n > 16 ? 16 : n;
+	return int_option("window-scale", &lcd_cfg.window_scale, 1, 16);
+}
+
 /* --hd-scale: 1, 2 or 4 (powers of 2, so that images get Scale2x once or twice). */
 static int hd_scale_option(void)
 {
@@ -93,7 +107,7 @@ static int hd_scale_option(void)
 
 int lcd_config_load(void)
 {
-	if (screen_option() || hd_scale_option() || int_option("window-scale", &lcd_cfg.window_scale, 1, 16)
+	if (screen_option() || hd_scale_option() || window_scale_option()
 		|| int_option("fullscreen", &lcd_cfg.fullscreen, 0, 1) || int_option("hidden", &lcd_cfg.hidden, 0, 2)
 		|| int_option("fps", &lcd_cfg.fps, 1, 1000) || int_option("scale2x", &lcd_cfg.scale2x, 0, 1)
 		|| int_option("mouse", &lcd_cfg.mouse, 0, 1) || int_option("letter-keys", &lcd_cfg.letter_keys, 0, 1))
