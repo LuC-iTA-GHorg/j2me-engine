@@ -96,9 +96,7 @@ function Get-JarAnswer($info) {
 			return New-Answer $info 'Compatible' $known[2] @('This copy was tested with this port.')
 		}
 	}
-	$name = ConvertTo-Shown $info.Manifest['MIDlet-Name']
-	$version = ConvertTo-Shown $info.Manifest['MIDlet-Version']
-	$what = if ($version) { "$name, version $version" } else { $name }
+	$what = Get-JarLabel $info
 	if (-not (Test-IsGame $info $env:GAME_TITLE $env:GAME_MIDLET $env:GAME_FILES)) { return Get-OtherGameAnswer $info $what }
 	$reason = Get-RefusedReason $info
 	if ($reason) {

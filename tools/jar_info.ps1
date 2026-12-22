@@ -1,14 +1,8 @@
 # Reads what identifies a game JAR: manifest, MIDlet classes, names of the entries, SHA-256 and fingerprint.
 # Dot-sourced by check_jar.ps1 (the answer of a port's build.bat) and jar_fingerprint.ps1 (lines for versions.txt).
 #
-# Fingerprint of the game files, the same for copies that differ only in META-INF/ (manifest, signatures):
-#   1. every entry that is a file (its name does not end with "/") and is not under META-INF/ (any case) gives the
-#      line "<SHA-256 of its uncompressed bytes, lower case>  <entry name><LF>" (two spaces);
-#   2. the lines are sorted by their bytes (ordinal) and joined, in UTF-8;
-#   3. the fingerprint is the SHA-256 of that text, lower case, 64 digits.
-# Entry names without the UTF-8 flag are read as ISO 8859-1, so the result does not depend on the PC's language. By hand:
-#   unzip into an empty folder, delete META-INF, then in Git Bash
-#   find . -type f | sed 's,^\./,,' | tr '\n' '\0' | xargs -0 sha256sum -t | LC_ALL=C sort | sha256sum
+# The fingerprint of the game files is defined in docs\JAR-CHECK.md, section 4. Entry names without the UTF-8 flag are read
+# as ISO 8859-1, so it does not depend on the PC's language.
 # No Add-Type (some antivirus programs block the DLL it compiles): the assembly comes with Windows.
 [void][Reflection.Assembly]::LoadWithPartialName('System.IO.Compression')
 
@@ -29,6 +23,20 @@ function Read-Entry($entry) {
 	try { $stream.CopyTo($memory) } finally { $stream.Dispose() }
 	if ($memory.Length -ne $entry.Length) { throw "wrong length: $($entry.FullName)" }
 	return , $memory.ToArray()
+}
+
+# The .jar files of a folder (not of the folders inside it), by name.
+function Get-JarsOf([string] $folder) {
+	return @(Get-ChildItem -LiteralPath $folder -File | Where-Object { $_.Extension -eq '.jar' } | Sort-Object Name |
+		ForEach-Object { $_.FullName })
+}
+
+# "<MIDlet-Name>, version <MIDlet-Version>", as shown to the player and written in a port's list.
+function Get-JarLabel($info) {
+	$name = ConvertTo-Shown $info.Manifest['MIDlet-Name']
+	$version = ConvertTo-Shown $info.Manifest['MIDlet-Version']
+	if ($version) { return "$name, version $version" }
+	return $name
 }
 
 # Main attributes of a manifest (names in any case; a line that starts with a space continues the one before).

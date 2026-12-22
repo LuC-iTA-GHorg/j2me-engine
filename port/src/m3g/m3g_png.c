@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "m3g_inflate.h"
+#include "m3g_zlib.h"
 
 typedef struct {
     uint32_t w, h;

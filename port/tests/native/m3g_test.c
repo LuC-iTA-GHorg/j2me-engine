@@ -7,7 +7,7 @@
  */
 #include "check.h"
 #include "m3g.h"
-#include "m3g_inflate.h"
+#include "m3g_zlib.h"
 
 #include <string.h>
 

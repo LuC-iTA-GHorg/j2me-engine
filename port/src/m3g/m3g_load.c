@@ -8,7 +8,7 @@
 #include <stdarg.h>
 
 #include "m3g.h"
-#include "m3g_inflate.h"
+#include "m3g_zlib.h"
 #include "m3g_internal.h"
 
 static const uint8_t kIdentifier[12] = {0xAB, 0x4A, 0x53, 0x52, 0x31, 0x38, 0x34, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A};

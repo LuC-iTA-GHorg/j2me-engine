@@ -46,8 +46,9 @@ j2me_warnings(midirender)
 
 # The M3G file loader alone (no renderer, no SDL2).
 set(m3g ${ENGINE_PORT}/src/m3g)
+set(zlib ${m3g}/m3g_zlib.c ${ENGINE_PORT}/src/jar/inflate.c ${ENGINE_PORT}/src/jar/deflate.c)
 add_executable(m3g_test m3g_test.c ${m3g}/m3g_load.c ${m3g}/m3g_parse_app.c ${m3g}/m3g_parse_base.c ${m3g}/m3g_parse_geom.c
-    ${m3g}/m3g_parse_group.c ${m3g}/m3g_scene.c ${m3g}/m3g_math.c ${m3g}/m3g_inflate.c ${ENGINE_PORT}/src/jar/inflate.c ${ENGINE_PORT}/src/jar/deflate.c)
+    ${m3g}/m3g_parse_group.c ${m3g}/m3g_scene.c ${m3g}/m3g_math.c ${zlib})
 target_include_directories(m3g_test PRIVATE ${m3g} ${ENGINE_PORT}/src/jar)
 if(NOT MSVC)
     target_link_libraries(m3g_test PRIVATE m)
@@ -55,7 +56,7 @@ endif()
 j2me_warnings(m3g_test)
 
 # The PNG reader of the M3G module (plain and Adam7 interlaced images built by the test).
-add_executable(png_test png_test.c ${m3g}/m3g_png.c ${m3g}/m3g_inflate.c ${ENGINE_PORT}/src/jar/inflate.c ${ENGINE_PORT}/src/jar/deflate.c)
+add_executable(png_test png_test.c ${m3g}/m3g_png.c ${zlib})
 target_include_directories(png_test PRIVATE ${m3g} ${ENGINE_PORT}/src/jar)
 j2me_warnings(png_test)
 
