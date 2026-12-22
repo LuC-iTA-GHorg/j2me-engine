@@ -31,24 +31,23 @@ game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_m
 
 - CMake, C11. `build.bat` builds with the portable GCC of w64devkit (default) or with MSVC 2022 (`build.bat msvc`);
   `cmake/warnings.cmake` puts every target at `/W4` (MSVC) or `-Wall -Wextra` (GCC): both build without warnings; with GCC an
-  unused function, variable, parameter, label, value or macro is an error (no dead code, see the code rules of the dev repositories).
+  unused function, variable, parameter, label, value or macro is an error (no dead code). `cmake/release.cmake`: release flags of GCC.
 - `tools/setup_tools.bat` downloads the portable tools into `tools/` after listing URL, size and SHA-256 of each
   file and asking; it checks every hash before unpacking (groups `build`, `test`, `compare`; `tsf.h` goes to `port/third_party/`). `tools/env.bat`
   puts them on the `PATH`.
 - `port/CMakeLists.txt` builds `j2c` and the static library `j2me_rt` (runtime and Java library). When CMake
   finds SDL2 (`SDL2_DIR` set to the folder of `SDL2Config.cmake`, or `CMAKE_PREFIX_PATH`), it also builds `m3g`
   and `j2me_midp` (MIDlet lifecycle, lcdui, M3G classes), linked with `SDL2::SDL2`. The DEFLATE decoder
-  (`src/jar/inflate.c`) is one small library, `j2me_inflate`, used by `j2c`, the runtime and the M3G module.
+  and encoder (`src/jar/`) are one small library, `j2me_deflate`, used by `j2c`, the runtime and the M3G module.
 - `cmake/j2me.cmake` provides `j2me_add_game(<target> <dir>)`: an executable from the generated files in
   `<dir>`, linked with `j2me_midp` when it exists (the SDL2 DLL is copied next to it), otherwise with `j2me_rt`
   only, as the tests do.
-- `cmake/game/CMakeLists.txt` is the project of one game: it includes the engine with `add_subdirectory` and calls
-  `j2me_add_game` (`-DENGINE_PORT -DGAME_NAME -DGAME_GEN -DGAME_OUT`).
-- **Game build.** `build.bat` with `GAME_NAME`, `GAME_JAR` and `GAME_MIDLET` set (a game repository's own
-  `build.bat` sets them) builds `j2c`, translates the JAR into `<GAME_ROOT>/build/gen`, compiles the result with the
-  engine into `<GAME_ROOT>/build/<GAME_NAME>.exe` and copies `SDL2.dll` and the JAR next to it. Without them it
-  builds the engine alone and runs `port/tests` when a JDK is available. `tools/make_dist.bat` collects the
-  executable, the DLL, the JAR and the SoundFont (if any) into `dist/`.
+- `cmake/game/CMakeLists.txt` is the project of one game: `add_subdirectory` of the engine and `j2me_add_game`
+  (`-DENGINE_PORT -DGAME_NAME -DGAME_GEN -DGAME_OUT`).
+- **Game build.** With `GAME_NAME` and `GAME_VERSIONS` set (by a game repository's own `build.bat`) `build.bat` checks the
+  player's JAR ([JAR-CHECK.md](JAR-CHECK.md)), builds `j2c`, translates the JAR into `<GAME_ROOT>/build/gen` and compiles it in `build/game`.
+  Only when all of this worked, `build` gets `<GAME_NAME>.exe`, `<GAME_NAME>.jar` (any other `*.jar` there is deleted), `SDL2.dll`
+  and the reduced SoundFont (`j2sf2`, [AUDIO.md](AUDIO.md)). Without `GAME_NAME` it builds the engine and, with a JDK, runs `port/tests`.
 - **Resources.** The game's files (images, levels, 3D models, sounds) are read from the JAR at run time, through
   `Class.getResourceAsStream` and `rt_resource_bytes`: nothing is extracted to disk and no derived game file is
   stored. The program opens `--jar <path>`, otherwise the first `*.jar` in the folder of its executable
@@ -388,9 +387,10 @@ GC stress loop. The JDK is used only here; the engine and the games never need i
 Two more scripts cover sound, record stores and devices ([AUDIO.md](AUDIO.md), section 7); both write only
 outside the repository (`%TEMP%`, or `-Work`):
 
+- `port/tests/run-jar-tests.ps1`: the check of the player's JAR ([JAR-CHECK.md](JAR-CHECK.md), section 5); no compiler needed.
 - `port/tests/run-native-tests.ps1 [-Cmake <exe>]`: C programs with no Java (SMF reader, sequencer and mixer with a
   synthesizer that counts the notes it gets, `tests/native/fake_synth.c`, record store and file format, M3G loader on
-  files built by the test, PNG reader on plain and Adam7 images built by the test); also builds `midirender` (MIDI to WAV).
+  files and PNG reader and writer on images built by the test, the `j2sf2` SoundFont tool); also builds `midirender` (MIDI to WAV).
 - `port/tests/run-device-tests.ps1 -Jdk <JDK> -MidpApi <jar> [-Sdl2 <folder>]`: Java programs of
   `port/tests/device/`, translated, run and compared with hand-written `.expected` files; the record store test
   runs twice on one data folder to show that saves are read again; `LcduiTest` draws on mutable images (fonts,

@@ -6,6 +6,7 @@ project(j2me_native_tests C)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 include(${ENGINE_PORT}/cmake/warnings.cmake)
+include(${ENGINE_PORT}/cmake/release.cmake)
 
 set(media ${ENGINE_PORT}/src/media)
 set(rms ${ENGINE_PORT}/src/rms)
@@ -13,11 +14,7 @@ set(rms ${ENGINE_PORT}/src/rms)
 # Synthesizer: TinySoundFont when third_party/tsf.h exists, else the silent one (same choice as the engine).
 if(EXISTS ${ENGINE_PORT}/third_party/tsf.h)
     set(synth_sources ${media}/synth_tsf.c ${media}/tsf_impl.c)
-    if(MSVC)
-        set_source_files_properties(${media}/tsf_impl.c PROPERTIES COMPILE_OPTIONS /W0)
-    else()
-        set_source_files_properties(${media}/tsf_impl.c PROPERTIES COMPILE_OPTIONS -w)
-    endif()
+    j2me_no_warnings(${media}/tsf_impl.c)
 else()
     set(synth_sources ${media}/synth_none.c)
 endif()
@@ -49,8 +46,9 @@ j2me_warnings(midirender)
 
 # The M3G file loader alone (no renderer, no SDL2).
 set(m3g ${ENGINE_PORT}/src/m3g)
+set(zlib ${m3g}/m3g_zlib.c ${ENGINE_PORT}/src/jar/inflate.c ${ENGINE_PORT}/src/jar/deflate.c)
 add_executable(m3g_test m3g_test.c ${m3g}/m3g_load.c ${m3g}/m3g_parse_app.c ${m3g}/m3g_parse_base.c ${m3g}/m3g_parse_geom.c
-    ${m3g}/m3g_parse_group.c ${m3g}/m3g_scene.c ${m3g}/m3g_math.c ${m3g}/m3g_inflate.c ${ENGINE_PORT}/src/jar/inflate.c)
+    ${m3g}/m3g_parse_group.c ${m3g}/m3g_scene.c ${m3g}/m3g_math.c ${zlib})
 target_include_directories(m3g_test PRIVATE ${m3g} ${ENGINE_PORT}/src/jar)
 if(NOT MSVC)
     target_link_libraries(m3g_test PRIVATE m)
@@ -58,6 +56,16 @@ endif()
 j2me_warnings(m3g_test)
 
 # The PNG reader of the M3G module (plain and Adam7 interlaced images built by the test).
-add_executable(png_test png_test.c ${m3g}/m3g_png.c ${m3g}/m3g_inflate.c ${ENGINE_PORT}/src/jar/inflate.c)
+add_executable(png_test png_test.c ${m3g}/m3g_png.c ${zlib})
 target_include_directories(png_test PRIVATE ${m3g} ${ENGINE_PORT}/src/jar)
 j2me_warnings(png_test)
+
+# The tool that reduces the SoundFont (it needs TinySoundFont, like the tool itself).
+if(EXISTS ${ENGINE_PORT}/third_party/tsf.h)
+    set(j2sf2 ${ENGINE_PORT}/tools/j2sf2)
+    add_executable(sf2_test sf2_test.c ${j2sf2}/jar_songs.c ${j2sf2}/sf2_file.c ${j2sf2}/sf2_reduce.c ${j2sf2}/tsf_voices.c
+        ${media}/synth_tsf.c ${media}/smf.c ${ENGINE_PORT}/src/jar/zip.c ${ENGINE_PORT}/src/jar/inflate.c)
+    target_include_directories(sf2_test PRIVATE ${j2sf2} ${media} ${ENGINE_PORT}/src/jar ${ENGINE_PORT}/third_party)
+    j2me_no_warnings(${j2sf2}/tsf_voices.c)
+    j2me_warnings(sf2_test)
+endif()

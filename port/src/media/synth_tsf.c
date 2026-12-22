@@ -4,8 +4,7 @@
  * happen with the audio thread locked out). The channel set-up and the message mapping follow the
  * sequencer of the 7thlevel-engine (same author). Reliability: certain.
  */
-#include "synth.h"
-#include "../../third_party/tsf.h"
+#include "synth_tsf.h"
 
 #include <stdlib.h>
 
@@ -13,10 +12,6 @@
 #define DRUM_CHANNEL 9
 #define MAX_VOICES 64
 #define GAIN_DB (-3.0f) /* at 0 dB the densest music exceeds full scale */
-
-struct Synth {
-	tsf *f;
-};
 
 static tsf *font;
 

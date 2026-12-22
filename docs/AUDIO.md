@@ -55,7 +55,8 @@ deliver `endOfMedia` as with a device; only nothing is heard. The headless tests
 ## 3. The SoundFont
 
 The synthesizer needs a General MIDI SoundFont (a `.sf2` file). It is **not** part of the repository (it is
-32 MB, and the repository keeps no data files). The engine uses *GeneralUser GS* by S. Christian Collins.
+32 MB, and the repository keeps no data files); a built game gets a copy with only the samples it plays
+(below). The engine uses *GeneralUser GS* by S. Christian Collins.
 
 | | |
 |---|---|
@@ -71,12 +72,37 @@ SHA-256 and stores it as `tools/soundfont/GeneralUser-GS.sf2` (git-ignored).
 **Lookup order** (`media_font.c`), first file that loads wins:
 
 1. the file named by the environment variable `J2ME_SOUNDFONT`;
-2. `soundfont/GeneralUser-GS.sf2` in the folder named by `J2ME_TOOLS` (the build tools folder);
-3. `GeneralUser-GS.sf2`, then `tools/soundfont/GeneralUser-GS.sf2`, then `engine/tools/soundfont/GeneralUser-GS.sf2`, each
+2. `GeneralUser-GS.sf2` in the folder of the program: the reduced one that the build made for the game. It comes before
+   the build tools so that the PC that builds a game plays the same file as every other PC;
+3. `soundfont/GeneralUser-GS.sf2` in the folder named by `J2ME_TOOLS` (the build tools folder);
+4. `GeneralUser-GS.sf2`, then `tools/soundfont/GeneralUser-GS.sf2`, then `engine/tools/soundfont/GeneralUser-GS.sf2`, each
    relative to the current folder, the folder of the program, its parent and its grandparent.
 
-`build.bat` copies the SoundFont from `J2ME_TOOLS\soundfont` next to the game's `.exe`, so a game built with tools kept
-outside the engine folder still finds it.
+### The SoundFont of a built game
+
+A game plays a handful of songs, and they use a small part of the 920 samples. `build.bat` therefore does not copy the
+SoundFont next to the game's `.exe`: `port/tools/j2sf2` writes it there with only the samples in use, under the same name
+(`j2me_game_soundfont` in `cmake/j2me.cmake`). It also takes less memory: 28 MB instead of 84 MB for a running Tower Bloxx.
+
+| | Whole | Tower Bloxx 1.5.22 | Pyramid Bloxx 1.0.40 |
+|---|---|---|---|
+| MIDI files in the JAR | | 6 | 5 |
+| samples with data | 920 | 56 | 75 |
+| size (bytes) | 32,319,396 | 3,509,902 | 5,190,796 |
+
+- **Which samples.** The tool looks for MIDI files (`MThd`) in every entry of the JAR, also in the middle of an entry, reads
+  them with `smf.c`, sends their events to `synth_tsf.c` and keeps the sample of every voice that starts. Loops and seeks add
+  nothing: `synth_soft_reset` puts the presets back each time, and only preset, key and velocity select a sample.
+- **What changes in the file.** Only the sample data, and the positions in the sample headers. Presets, instruments and the
+  `INFO` chunk (with the license text of GeneralUser GS) stay as they are; unused samples keep an empty header.
+- **When in doubt, the whole file.** A JAR without a MIDI file that plays, a SoundFont with another layout (compressed
+  samples), or an engine built without `tsf.h` gives the whole SoundFont. Not detected: a game that has MIDI files in
+  its JAR and also makes others while it runs, or keeps some compressed inside an entry; notes with a missing sample
+  would be silent (then copy the whole SoundFont next to the `.exe`, or name it in `J2ME_SOUNDFONT`).
+- **The sound.** Not bit for bit the same, but the difference (at most 8e-7 of full scale for Tower Bloxx, 6e-6 for
+  Pyramid Bloxx) is under half a step of 16-bit audio (1.5e-5). It comes from the new positions alone: TinySoundFont adds
+  the pitch step to an absolute position in the sample data, which rounds differently at another offset. With the unused
+  samples overwritten where they are, and nothing moved, every song of both games renders bit for bit as with the whole file.
 
 If none loads, the music is silent but keeps time (one line on `stderr`). Setting `J2ME_MEDIA_TRACE` prints
 one line per player event (`start`, `started`, `stopped`, `endOfMedia`, `closed`) and says whether the
@@ -123,7 +149,8 @@ the listeners one by one. A listener may call `start()`, `stop()` or `close()` o
 ## 7. Tests
 
 - `port/tests/native/` (`run-native-tests.ps1`): SMF parser (tempo changes, SMPTE, running status, two tracks,
-  format 2, damaged files); sequencer timing, passes, pause, seek and the mixer queue; RMS store, limit, file
+  format 2, damaged files); the `j2sf2` tool on a JAR, songs and a SoundFont built by the test (samples kept,
+  layout, sound); sequencer timing, passes, pause, seek and the mixer queue; RMS store, limit, file
   round trip, missing and damaged files, names, listing. `midirender` renders a MIDI file to a WAV.
 - `port/tests/device/` (`run-device-tests.ps1`): Java programs translated with `j2c` and run. `MidiTest`: a MIDI
   file built in the test through `Manager`, states, exceptions, `setLoopCount`, `endOfMedia` on the game thread,

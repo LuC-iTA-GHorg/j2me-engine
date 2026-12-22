@@ -55,12 +55,14 @@ is a nightly whose hash changes at every build, so its entry needs a manual upda
 ## Building a game
 
 A game repository (such as `tower-bloxx-j2me-port`) contains the engine as a git submodule in `engine\` and a small
-`build.bat` that sets `GAME_NAME` (name of the executable), `GAME_JAR` (the user's own JAR) and `GAME_MIDLET` (class of
-the MIDlet) and calls `engine\build.bat`. The engine translates the JAR to C into `build\gen\` on the user's computer and
-compiles it into `build\<GAME_NAME>.exe`, with `SDL2.dll` and the JAR next to it. On Windows `port\tools\j2icon` adds
+`build.bat` that sets `GAME_NAME` (name of the executable), `GAME_MIDLET` (class of the MIDlet), `GAME_VERSIONS` (the list of
+tested copies) and a few more, and calls `engine\build.bat`. The engine first says if the user's own JAR is compatible, was never
+tested, or cannot work ([docs/JAR-CHECK.md](docs/JAR-CHECK.md)); then it translates the JAR to C into `build\gen\` on the user's
+computer and compiles it into `build\<GAME_NAME>.exe`, with `SDL2.dll` and the JAR next to it. On Windows `port\tools\j2icon` adds
 resources made from the JAR: the manifest's icon as a `.ico` of 16 to 256 pixels, version information (game name,
 vendor and version, the port's `GAME_VERSION` and `GAME_COPYRIGHT`, a statement that the port is unofficial) and an
-`asInvoker` manifest. `tools\make_dist.bat` collects what is needed to play in `dist\`. `build\` and `dist\` contain
+`asInvoker` manifest; `port\tools\j2sf2` puts next to it the SoundFont with only the samples the game plays (3.5 MB
+instead of 32 for *Tower Bloxx*). `tools\make_dist.bat` collects what is needed to play in `dist\`. `build\` and `dist\` contain
 files derived from the game: they are never committed or published.
 
 ## Running
@@ -73,10 +75,10 @@ A built game reads the resources of the JAR next to its executable (`--jar FILE`
 | Folder | Content |
 |---|---|
 | `port\src\` | the runtime (C11 + SDL2), one module per task ([port/src/README.md](port/src/README.md)) |
-| `port\tools\` | the translator `j2c`, the resource maker `j2icon`, the M3G viewer ([port/tools/README.md](port/tools/README.md)) |
+| `port\tools\` | `j2c` (translator), `j2icon` (exe resources), `j2sf2` (smaller SoundFont), the M3G viewer ([port/tools/README.md](port/tools/README.md)) |
 | `port\tests\` | own Java test classes, compared with `java`, and the native and device tests |
 | `docs\` | technical documents of the engine ([docs/README.md](docs/README.md)) |
-| `tools\` | setup of the portable tools, `env.bat`, `make_dist.bat` |
+| `tools\` | setup of the portable tools, check of the player's JAR, `env.bat`, `make_dist.bat` |
 
 ## Third-party components
 

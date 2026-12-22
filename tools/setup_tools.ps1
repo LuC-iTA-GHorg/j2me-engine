@@ -138,7 +138,8 @@ Show-List $todo
 $need = @($todo | Where-Object { -not (Test-Path (Join-Path $dl $_.File)) })
 if ($need.Count -gt 0 -and -not $Yes) {
 	$ans = Read-Host 'Download the files listed above? (y/N)'
-	if ($ans -notmatch '^[yY]') { Write-Host 'Cancelled.'; exit 1 }
+	# With no input at all Read-Host returns nothing, and nothing -notmatch is false: the text "" means no
+	if ([string]$ans -notmatch '^[yY]') { Write-Host 'Cancelled.'; exit 1 }
 }
 New-Item -ItemType Directory -Force $dl | Out-Null
 foreach ($t in $todo) { Install-Item $t }
