@@ -142,6 +142,7 @@ the listeners one by one. A listener may call `start()`, `stop()` or `close()` o
 | content | MIDI only; no tone sequences, WAV or video players; no `Manager.playTone` |
 | `PlayerListener` data | always `null` (MMAPI passes a `Long` with the media time; the runtime has no `Long`) |
 | `RateControl`, `MIDIControl` | not provided: only the interfaces exist, so that a game naming them links; `getControl` returns `null` |
+| Nokia `SoundListener` | only the interface exists, so that a game whose classes implement it links; the Nokia `Sound` class is not provided |
 | `MetaEventControl`, `TempoControl` | not there at all (a game naming them fails at link time); `getControl` returns `null` for them |
 | players at once | 16 |
 | volume curve | level / 100, linear; the loudness of a phone is not reproduced |
