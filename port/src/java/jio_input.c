@@ -195,6 +195,10 @@ uint8_t *jio_read_all(jref in, size_t *size)
 	return buf;
 }
 
+/* CLDC: the default stream has no mark. */
+static void no_mark(jref self, jint limit) { (void)self, (void)limit; }
+static void no_reset(jref self) { (void)self, rt_throw_new(&java_io_IOException__class, "mark not supported"); }
+
 #define M(n, d, f) {n, d, (RtFn)f}
 static const RtMethod is_methods[] = {
 	M("read", "([BII)I", java_io_InputStream_read___3BII),
@@ -202,6 +206,7 @@ static const RtMethod is_methods[] = {
 	M("skip", "(J)J", java_io_InputStream_skip__J),
 	M("available", "()I", java_io_InputStream_available__),
 	M("close", "()V", java_io_InputStream_close__),
+	M("mark", "(I)V", no_mark), M("reset", "()V", no_reset),
 };
 
 RtClass java_io_InputStream__class = {

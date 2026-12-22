@@ -1,6 +1,6 @@
 /*
- * lcd_nokia.c - Nokia UI API com.nokia.mid.ui.DirectUtils.getDirectGraphics and DirectGraphics.drawImage (an
- * image flipped and rotated, with an anchor), on the Graphics of lcd_graphics.c.
+ * lcd_nokia.c - Nokia UI API com.nokia.mid.ui.DirectUtils (getDirectGraphics, createImage with a colour) and
+ * DirectGraphics.drawImage (an image flipped and rotated, with an anchor), on the Graphics of lcd_graphics.c.
  * A DirectGraphics is a small object that refers to its Graphics, so clip, translation and colour are shared, as the
  * API requires. Only drawImage is provided: it is the one method the known games call (Pyramid Bloxx versions with
  * the Nokia API, `--list-externals`).
@@ -82,3 +82,6 @@ jref com_nokia_mid_ui_DirectUtils_getDirectGraphics__Ljavax_microedition_lcdui_G
 		((struct j2me_nokia_DirectGraphicsImpl *)dg)->graphics = g;
 	return dg;
 }
+
+/* DirectUtils.createImage(width, height, ARGBcolor): a mutable image filled with a colour that may be transparent. */
+jref com_nokia_mid_ui_DirectUtils_createImage__III(jint w, jint h, jint argb) { return lcd_image_mutable(w, h, (uint32_t)argb); }

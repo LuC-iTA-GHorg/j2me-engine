@@ -16,14 +16,14 @@
 static int drawing_left;  /* a positive command label was read since the last presented frame */
 static int shown_left;    /* the last presented frame shows one */
 
-static int is_positive(jint type)
+int lcd_soft_positive(jint type)
 {
 	return type == 1 || type == 4 || type == 5 || type == 8; /* Command.SCREEN, OK, HELP, ITEM */
 }
 
 void lcd_soft_label_read(jint type, jint length)
 {
-	if (is_positive(type) && length > 0) /* an empty label shows nothing to press */
+	if (lcd_soft_positive(type) && length > 0) /* an empty label shows nothing to press */
 		drawing_left = 1;
 }
 

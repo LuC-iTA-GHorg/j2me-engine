@@ -78,6 +78,8 @@ extern RtClass javax_microedition_lcdui_game_GameCanvas__class;
 int midp_platform_init(void);
 void midp_platform_midlet(jref midlet);
 void midp_platform_quit(void);
-int midp_platform_serial_pending(void); /* Runnables queued by Display.callSerially wait to run */
+/* After startApp and the threads: ms to sleep between two cycles while the MIDlet lives on events, -1 when nothing can
+ * happen any more. A Canvas alone does not count: its game loop is a thread that has ended. */
+int midp_platform_waiting_ms(void);
 
 #endif

@@ -69,6 +69,7 @@ int lcd_anchor_box(jint anchor, int w, int h, jint *x, jint *y);
 /* Pixels at lcd_cfg.scale for a PNG of the application: an HD file (2x, enlarged again at 4x) if one exists
  * (exactly twice the size), otherwise Scale2x or pixel copies. Returns 0 or -1 (not a PNG). */
 int lcd_hd_image(const uint8_t *png, size_t len, LcdSurface *out);
+jref lcd_image_mutable(jint w, jint h, uint32_t argb); /* filled with argb; IllegalArgumentException for a bad size */
 jref javax_microedition_lcdui_Image_createImage__II(jint w, jint h); /* also the buffer of a GameCanvas */
 
 /* ---------------------------------------------------------------- fonts (lcd_font.c, lcd_glyphs.c) */
@@ -81,6 +82,7 @@ typedef struct LcdGlyph {
 enum { LCD_GLYPH_ROWS = 12, LCD_GLYPH_BASE = 10 }; /* the baseline is under row 9 */
 const LcdGlyph *lcd_glyph(jint ch);                /* never NULL: unknown characters give '?' */
 void lcd_font_draw(jref g, jref font, const jchar *s, int n, int x, int y, int anchor);
+int lcd_font_chars_width(jref font, const jchar *s, int n);
 
 /* ---------------------------------------------------------------- keys (lcd_keys.c) */
 
@@ -99,6 +101,7 @@ void lcd_soft_label_read(jint command_type, jint label_length); /* Command.getLa
 void lcd_soft_frame_presented(void);          /* a painted frame went to the window */
 int lcd_soft_yes_key(void);                   /* left soft key if a positive command label is shown, else select */
 int lcd_soft_no_key(void);                    /* right soft key */
+int lcd_soft_positive(jint command_type);       /* the command goes on the left soft key, else on the right one */
 int lcd_soft_key(int event_type, int key);    /* the phone key of a key event: LCD_KEY_YES decided, others unchanged */
 
 /* ---------------------------------------------------------------- screen and loop (lcd_window.c, lcd_loop.c) */
@@ -133,6 +136,12 @@ void lcd_set_current(jref displayable);          /* Display.setCurrent: hide/sho
 jref lcd_current(void);
 void lcd_service_repaints(void);                 /* paints the current Canvas now if a repaint is pending */
 void lcd_key_event(int type, int key);           /* calls keyPressed/keyReleased/keyRepeated of the current Canvas */
+/* High-level screens (lcd_high.c, lcd_list.c): Screen, that is List and Form. */
+int lcd_high_is(jref displayable);
+void lcd_high_show(void);                        /* setCurrent: draw it, from its first line */
+int lcd_high_paint(jref displayable, jref g);    /* 1 if it had to be drawn */
+void lcd_high_key(jref displayable, int type, int key);
+void lcd_list_init(void);                        /* List.SELECT_COMMAND */
 /* Commands of a Displayable (lcd_form.c). */
 void javax_microedition_lcdui_Displayable_addCommand__Ljavax_microedition_lcdui_Command_2(jref self, jref cmd);
 void javax_microedition_lcdui_Displayable_removeCommand__Ljavax_microedition_lcdui_Command_2(jref self, jref cmd);

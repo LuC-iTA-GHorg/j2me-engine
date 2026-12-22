@@ -86,6 +86,7 @@ add_library(j2me_rt STATIC
     src/java/jl_buffer.c
     src/java/jl_throwable.c
     src/java/jl_system.c
+    src/java/ju_timer.c
     src/java/ju_vector.c
     src/java/ju_hashtable.c
     src/java/jio_input.c
@@ -122,10 +123,12 @@ if(SDL2_FOUND)
         src/lcdui/lcd_glyphs.c
         src/lcdui/lcd_graphics.c
         src/lcdui/lcd_hd.c
+        src/lcdui/lcd_high.c
         src/lcdui/lcd_icon.c
         src/icon/icon_image.c
         src/lcdui/lcd_image.c
         src/lcdui/lcd_keys.c
+        src/lcdui/lcd_list.c
         src/lcdui/lcd_mouse.c
         src/lcdui/lcd_pointer.c
         src/lcdui/lcd_nokia.c

@@ -29,17 +29,19 @@ extern RtClass javax_microedition_lcdui_Font__class;
 static jref cache[3][3][8]; /* face, size, style */
 static int rooted;
 
-/* Line metrics in logical pixels, [small screen][monospace][size: small, medium, large]: height, baseline and, for
+/* Line metrics in logical pixels, [small screen 0, 1, 2][monospace][size: small, medium, large]: height, baseline and, for
  * monospace, the advance of every character. Measured on a MIDP emulator at 240x320 and 176x208, so that text
- * wraps and lines are spaced as there: "small screen" means below 220 pixels. */
-static const uint8_t metrics[2][2][3][3] = {
+ * wraps and lines are spaced as there: "small screen" 1 means below 220 pixels. 2, up to 128x128, is not measured: own
+ * choice, the tallest lines that fit the layout of a game made for it (Bounce: 12 rows for a line of SMALL text). */
+static const uint8_t metrics[3][2][3][3] = {
 	{{{18, 14, 0}, {20, 16, 0}, {23, 18, 0}}, {{18, 14, 8}, {21, 16, 9}, {24, 18, 10}}},
 	{{{16, 13, 0}, {18, 14, 0}, {20, 16, 0}}, {{17, 13, 7}, {18, 14, 8}, {21, 16, 9}}},
+	{{{14, 11, 0}, {16, 13, 0}, {19, 15, 0}}, {{14, 11, 7}, {16, 13, 8}, {19, 15, 9}}},
 };
 
 static const uint8_t *metric(jref f)
 {
-	int small = (lcd_cfg.width < lcd_cfg.height ? lcd_cfg.width : lcd_cfg.height) < 220;
+	int small = lcd_cfg.width <= 128 && lcd_cfg.height <= 128 ? 2 : (lcd_cfg.width < lcd_cfg.height ? lcd_cfg.width : lcd_cfg.height) < 220;
 	int size = f ? FT(f)->size : SIZE_MEDIUM, mono = f && FT(f)->face == FACE_MONOSPACE;
 	return metrics[small][mono][size == SIZE_SMALL ? 0 : size == SIZE_MEDIUM ? 1 : 2];
 }
@@ -52,7 +54,7 @@ static int lcd_font_baseline(jref f) { return metric(f)[1]; }
 
 static int advance(jref f, const LcdGlyph *g) { return metric(f)[2] ? metric(f)[2] : g->width + bold(f); }
 
-static int lcd_font_chars_width(jref f, const jchar *s, int n)
+int lcd_font_chars_width(jref f, const jchar *s, int n)
 {
 	int w = 0;
 	for (int i = 0; i < n; i++)

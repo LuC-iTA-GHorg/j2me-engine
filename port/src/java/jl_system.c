@@ -90,6 +90,27 @@ void java_lang_System_arraycopy__Ljava_lang_Object_2ILjava_lang_Object_2II(jref 
 RtClass java_lang_System__class = {.name = "java/lang/System", .super = &java_lang_Object__class, .flags = RT_ACC_PUBLIC | RT_ACC_FINAL,
 	.size = sizeof(struct java_lang_Object), .init_state = RT_INIT_DONE};
 
+/* ---------------------------------------------------------------- Runtime */
+
+static jref the_runtime;
+
+static void runtime_gc(jref self) { (void)self, rt_gc(); }
+
+static const RtMethod runtime_methods[] = {{"gc", "()V", (RtFn)runtime_gc}};
+
+/* Only gc is provided: no known game reads the amount of memory. */
+RtClass java_lang_Runtime__class = {.name = "java/lang/Runtime", .super = &java_lang_Object__class, .flags = RT_ACC_PUBLIC,
+	.size = sizeof(struct java_lang_Object), .methods = runtime_methods, .nmethods = 1, .init_state = RT_INIT_DONE};
+
+jref java_lang_Runtime_getRuntime__(void)
+{
+	if (!the_runtime) {
+		rt_root_add(&the_runtime);
+		the_runtime = rt_new(&java_lang_Runtime__class);
+	}
+	return the_runtime;
+}
+
 /* ---------------------------------------------------------------- Thread */
 
 void rt_add_sleep_pump(void (*pump)(void))

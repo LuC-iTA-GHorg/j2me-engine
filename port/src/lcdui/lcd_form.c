@@ -1,60 +1,21 @@
 /*
  * lcd_form.c - the high-level screens of javax.microedition.lcdui that games use for text entry: Screen, Form,
  * Item, StringItem, TextField and the CommandListener interface, plus the commands of a Displayable
- * (addCommand, removeCommand, setCommandListener). The objects keep their contents for the game to read;
- * the runtime does not draw a Form yet: while one is current the screen keeps the last frame of the Canvas and
- * the keys are not delivered (engine docs/LCDUI.md, «High-level screens»).
+ * (addCommand, removeCommand, setCommandListener). lcd_high.c draws them and gives them the keys.
  * Source: MIDP 2.0 Displayable, Form (append: NullPointerException, IllegalStateException for an item that
  * already belongs to a Form), Item, StringItem, TextField (IllegalArgumentException for maxSize <= 0, an
- * unknown input mode or a text longer than maxSize). Reliability: certain for the API; drawing not done.
+ * unknown input mode or a text longer than maxSize). Reliability: certain.
  */
-#include "lcdui.h"
+#include "lcd_high.h"
 
 #define M(n, d, f) {n, d, (RtFn)f}
 #define DSP(o) ((struct javax_microedition_lcdui_Displayable *)(o))
 
-struct javax_microedition_lcdui_Screen {
-	struct javax_microedition_lcdui_Displayable super;
-};
-
-struct javax_microedition_lcdui_Form {
-	struct javax_microedition_lcdui_Screen super;
-	jref items; /* Vector of Item */
-};
-
-struct javax_microedition_lcdui_Item {
-	struct java_lang_Object super;
-	jref label;
-	jref owner; /* the Form it was appended to, or NULL */
-};
-
-struct javax_microedition_lcdui_StringItem {
-	struct javax_microedition_lcdui_Item super;
-	jref text;
-};
-
-struct javax_microedition_lcdui_TextField {
-	struct javax_microedition_lcdui_Item super;
-	jref text; /* never NULL */
-	jint max_size, constraints;
-};
-
-extern RtClass java_util_Vector__class;
-void java_util_Vector__init__(jref self);
-void java_util_Vector_addElement__Ljava_lang_Object_2(jref self, jref o);
-jint java_util_Vector_size__(jref self);
 jint java_util_Vector_indexOf__Ljava_lang_Object_2(jref self, jref o);
 jint java_util_Vector_removeElement__Ljava_lang_Object_2(jref self, jref o);
-extern RtClass javax_microedition_lcdui_Screen__class, javax_microedition_lcdui_Form__class;
 extern RtClass javax_microedition_lcdui_Item__class, javax_microedition_lcdui_StringItem__class;
-extern RtClass javax_microedition_lcdui_TextField__class;
 
-#define FORM(o) ((struct javax_microedition_lcdui_Form *)(o))
-#define ITEM(o) ((struct javax_microedition_lcdui_Item *)(o))
-#define SITEM(o) ((struct javax_microedition_lcdui_StringItem *)(o))
-#define TF(o) ((struct javax_microedition_lcdui_TextField *)(o))
-
-static jref new_vector(void)
+jref lcd_new_vector(void)
 {
 	jref v = rt_new(&java_util_Vector__class);
 	java_util_Vector__init__(v);
@@ -71,7 +32,7 @@ void javax_microedition_lcdui_Displayable_addCommand__Ljavax_microedition_lcdui_
 	r[0] = self;
 	r[1] = cmd;
 	if (!DSP(r[0])->commands)
-		DSP(r[0])->commands = new_vector();
+		DSP(r[0])->commands = lcd_new_vector();
 	if (java_util_Vector_indexOf__Ljava_lang_Object_2(DSP(r[0])->commands, r[1]) < 0)
 		java_util_Vector_addElement__Ljava_lang_Object_2(DSP(r[0])->commands, r[1]);
 	rt_leave(&F);
@@ -99,7 +60,7 @@ void javax_microedition_lcdui_Form__init__Ljava_lang_String_2(jref self, jref ti
 	RT_NATIVE_FRAME(F, r, 1, "Form.<init>");
 	r[0] = self;
 	DSP(r[0])->title = title;
-	jref v = new_vector();
+	jref v = lcd_new_vector();
 	FORM(r[0])->items = v;
 	rt_leave(&F);
 }

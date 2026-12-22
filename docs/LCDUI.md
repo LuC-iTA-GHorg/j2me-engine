@@ -1,7 +1,7 @@
 # LCDUI – window, loop, keys, drawing and HD images
 
 The module `port/src/lcdui/` implements the MIDP 2.0 `javax.microedition.lcdui` classes a full-screen game uses
-(`Display`, `Displayable`, `Canvas`, `GameCanvas`, `Graphics`, `Image`, `Font`, `Command`, and `Form` without drawing)
+(`Display`, `Displayable`, `Canvas`, `GameCanvas`, `Graphics`, `Image`, `Font`, `Command`, `List`, `Form`)
 and Nokia's `com.nokia.mid.ui.FullCanvas` and `DirectGraphics.drawImage`, on SDL2. It follows the native ABI of [ENGINE.md](ENGINE.md) (section 10)
 and is built into the static library `j2me_midp` (ENGINE.md, section 2) together with the MIDlet life cycle and the
 M3G classes.
@@ -16,9 +16,10 @@ M3G classes.
 | `lcd_loop.c` | the platform loop on the sleep hook, `setCurrent`, repaints, closing, screenshots |
 | `lcd_display.c` | `Display` (with `callSerially`, `vibrate`), `Displayable`, `Canvas`, `FullCanvas`, `Command` |
 | `lcd_gamecanvas.c` | MIDP 2.0 `GameCanvas`: off-screen buffer, `getGraphics`, `flushGraphics`, default `paint` |
-| `lcd_form.c` | `Screen`, `Form`, `Item`, `StringItem`, `TextField`, `CommandListener`, commands of a `Displayable` (not drawn, section 10) |
+| `lcd_form.c` | `Screen`, `Form`, `Item`, `StringItem`, `TextField`, `CommandListener`, commands of a `Displayable` |
+| `lcd_list.c`, `lcd_high.c`, `lcd_high.h` | `List`; drawing and keys of `List` and `Form` (section 10) |
 | `lcd_region.c` | `Graphics.drawRegion` (8 transforms) and `Image.getRGB` |
-| `lcd_nokia.c` | Nokia `DirectUtils.getDirectGraphics` and `DirectGraphics.drawImage` (flips and rotations, as `drawRegion`) |
+| `lcd_nokia.c` | Nokia `DirectUtils` (`getDirectGraphics`, `createImage` with a colour) and `DirectGraphics.drawImage` (flips and rotations, as `drawRegion`) |
 | `lcd_graphics.c`, `lcd_raster.c` | `Graphics` and the pixel operations behind it |
 | `lcd_image.c`, `lcd_hd.c` | `Image` (PNG decoding, mutable images) and the HD replacements |
 | `lcd_font.c`, `lcd_glyphs.c` | `Font` and the built-in bitmap font |
@@ -45,9 +46,9 @@ settings.
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--screen WxH` | logical screen size reported by `getWidth`/`getHeight` | that of the manifest, or `240x320` |
+| `--screen WxH` | logical screen size reported by `getWidth`/`getHeight` | that of the manifest, or of the port, or `240x320` |
 | `--hd-scale 1\|2\|4` | pixels per logical pixel of the drawing target (4: images Scale4x, section 6) | `4` |
-| `--window-scale N` | initial window size in multiples of the logical size | `2` |
+| `--window-scale N` | initial window size in multiples of the logical size | `2`, `4` up to 160 pixels high |
 | `--fullscreen 0\|1` | start in full screen (F11 toggles) | `0` |
 | `--hidden 0\|1\|2` | 1: no visible window; 2: minimized and not activated | `0` |
 | `--fps N` | frames presented per second at most | `60` |
@@ -60,7 +61,8 @@ settings.
 **Screen size.** A game that asks `getWidth`/`getHeight` lays itself out on any screen: it gets 240×320, the size of the common
 phones of the time and of the emulator used for comparisons. A game drawn for one fixed size says it in its manifest with
 `Nokia-MIDlet-Original-Display-Size: 176,208` (phones with a larger screen enlarge it): that is the default size then, so the
-picture fills the window. `--screen` sets any other size and wins over both.
+picture fills the window. When its manifest does not say it, the `build.bat` of the port does, with `GAME_SCREEN=128x128`.
+`--screen` sets any other size and wins over all.
 
 ## 3. Loop architecture
 
@@ -78,6 +80,8 @@ or the `--run-ms` deadline) is kept and called in turn. At every `Thread.sleep`/
 
 A game whose loop is made of `callSerially` calls (it re-queues itself at the end of `run`) has no thread of its own:
 after `startApp` returns, `midlet.c` keeps calling the hook while serial calls are pending, as an event thread would.
+The same holds for a game that used a `java.util.Timer` (its tasks run at every sleep, before the hook) and while a `List` or a
+`Form` is shown, until `notifyDestroyed`.
 While a serial `Runnable` runs the event thread is busy, so a sleep inside it only presents frames: no events,
 repaints or other serial calls. `GameCanvas.flushGraphics` copies its buffer to the screen surface (only while the
 canvas is shown) and the hook presents it like a painted frame.
@@ -158,7 +162,7 @@ pixel is filled when its centre is inside, right and bottom edges excluded, as `
 blending of images. Mutable images (`Image.createImage(w, h)`) have their own surface at the same scale and their own
 `Graphics`. `drawRegion` supports the 8 transforms (`lcd_region.c`); Nokia `DirectGraphics.drawImage` turns its flips and
 rotations into one of them (`lcd_nokia.c`; only that method of `DirectGraphics` is provided). Not implemented, because the games ported so far
-do not call them: `drawRGB`, arcs, `copyArea`, and drawing of high-level screens (section 10).
+do not call them: `drawRGB`, arcs, `copyArea`.
 
 The window shows the surface through a streaming texture, centred with the largest integer zoom that fits;
 nearest-neighbour filtering when the zoom is a multiple of the HD scale, linear otherwise. A 4× surface in a smaller
@@ -190,16 +194,18 @@ rows high with the baseline at row 10, ASCII 32–126 and Latin-1 160–255 (acc
 letter and a mark), `?` for anything else. At HD scale the glyphs are refined with the Scale2x rule (twice at scale 4); bold adds one
 pixel of width; italic is drawn upright; underline is a line under the baseline. `Font.getFont(int)`
 gives the default font for both `FONT_STATIC_TEXT` and `FONT_INPUT_TEXT` (other values throw
-`IllegalArgumentException`). Line metrics follow the phones of the target size (screens below 220 pixels use the smaller set):
+`IllegalArgumentException`). Line metrics follow the phones of the target size (screens below 220 pixels use the smaller set).
+The third set, for screens up to 128×128, is not measured but chosen: the tallest lines that fit the layout of a game made
+for that size (Bounce leaves 12 rows to a line of SMALL text):
 
-| Size | Proportional (≥220 / <220): height, baseline | Monospace (≥220 / <220): height, baseline, advance |
+| Size | Proportional (≥220 / <220 / ≤128): height, baseline | Monospace (the same): height, baseline, advance |
 |---|---|---|
-| SMALL | 18, 14 / 16, 13 | 18, 14, 8 / 17, 13, 7 |
-| MEDIUM | 20, 16 / 18, 14 | 21, 16, 9 / 18, 14, 8 |
-| LARGE | 23, 18 / 20, 16 | 24, 18, 10 / 21, 16, 9 |
+| SMALL | 18, 14 / 16, 13 / 14, 11 | 18, 14, 8 / 17, 13, 7 / 14, 11, 7 |
+| MEDIUM | 20, 16 / 18, 14 / 16, 13 | 21, 16, 9 / 18, 14, 8 / 16, 13, 8 |
+| LARGE | 23, 18 / 20, 16 / 19, 15 | 24, 18, 10 / 21, 16, 9 / 19, 15, 9 |
 
 `FACE_MONOSPACE` gives every character the same advance with the glyph centred in it (bold does not change it). Soft
-key labels and commands are drawn by the game itself on a `FullCanvas`; `Command` objects are kept but never shown.
+key labels and commands are drawn by the game itself on a `FullCanvas`; on a `List` or a `Form` the engine draws them (section 10).
 
 ## 8. 3D: how `Graphics3D.bindTarget(Graphics)` gets its target
 
@@ -239,8 +245,20 @@ size, for comparison with an emulator.
 
 ## 10. High-level screens
 
-`Form`, `TextField` and `StringItem` keep their contents and commands for the game to read, and `Connector.open`
-throws `ConnectionNotFoundException` (ENGINE.md, section 11), but nothing draws a `Form` yet: while one is current the
-screen keeps the last frame of the canvas and keys are not delivered. `GameCanvas.getKeyStates` is not provided.
+`List` (type `IMPLICIT`) and `Form` are drawn by the engine (`lcd_high.c`), since MIDP leaves their look to the phone: a title bar,
+the elements or the wrapped text (`StringItem`; a `TextField` shows its text and cannot be edited), a scroll bar when they do
+not fit, and the labels of the soft keys. They use the resolution of `--hd-scale` like everything else.
+
+| Key | `List` | `Form` |
+|---|---|---|
+| up, down | selection, from the last to the first and back | scrolls by one line |
+| fire, yes | `List.SELECT_COMMAND` | the positive command |
+| left soft key | the positive command, or `SELECT_COMMAND` if there is none | the positive command |
+| right soft key, no | the negative command | the negative command |
+
+Positive commands are `SCREEN`, `OK`, `HELP`, `ITEM`, negative ones `BACK`, `CANCEL`, `STOP`, `EXIT`; of each side only the one
+with the lowest priority number can be reached (a phone puts the others in a menu). Elements are drawn without images. The
+commands go to the `CommandListener` on the game thread. `Connector.open` throws `ConnectionNotFoundException` (ENGINE.md,
+section 11). `GameCanvas.getKeyStates` is not provided.
 `Image.getRGB` returns, for each logical pixel, the top left pixel of its cell at `--hd-scale` 2 or 4: exact for fills,
 lines and copies of scale-1 images, the HD pixel at that corner for HD or Scale2x images.

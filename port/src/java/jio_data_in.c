@@ -111,6 +111,21 @@ jint java_io_DataInputStream_available__(jref self)
 	return ((jint(*)(jref))rt_find_method(in->cls, "available", "()I"))(in);
 }
 
+/* mark and reset go to the stream below; one without them has no mark (the default of InputStream). */
+void java_io_DataInputStream_mark__I(jref self, jint limit)
+{
+	jref in = DIS(self)->in;
+	if (!rt_nchk(in))
+		((void (*)(jref, jint))rt_find_method(in->cls, "mark", "(I)V"))(in, limit);
+}
+
+void java_io_DataInputStream_reset__(jref self)
+{
+	jref in = DIS(self)->in;
+	if (!rt_nchk(in))
+		((void (*)(jref))rt_find_method(in->cls, "reset", "()V"))(in);
+}
+
 void java_io_DataInputStream_close__(jref self)
 {
 	jref in = DIS(self)->in;
@@ -136,6 +151,8 @@ static const RtMethod dis_methods[] = {
 	M("readUTF", "()Ljava/lang/String;", java_io_DataInputStream_readUTF__),
 	M("available", "()I", java_io_DataInputStream_available__),
 	M("close", "()V", java_io_DataInputStream_close__),
+	M("mark", "(I)V", java_io_DataInputStream_mark__I),
+	M("reset", "()V", java_io_DataInputStream_reset__),
 };
 static const uint16_t dis_refs[] = {offsetof(struct java_io_DataInputStream, in)};
 

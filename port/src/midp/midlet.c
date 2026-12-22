@@ -1,8 +1,8 @@
 /*
  * midlet.c - javax.microedition.midlet.MIDlet and the launcher of a translated MIDlet: construct the main
- * class, startApp(), run the threads it started (the game loop), keep cycling the platform loop while
- * Display.callSerially Runnables are queued (a game loop on the event thread), destroyApp(true) unless the MIDlet
- * already called notifyDestroyed(). Source: MIDP 2.0 API (MIDlet life cycle, Display.callSerially).
+ * class, startApp(), run the threads it started (the game loop), keep cycling the platform loop while the MIDlet lives
+ * on events (Display.callSerially Runnables, a Timer, a high-level screen), destroyApp(true) unless the MIDlet already
+ * called notifyDestroyed(). Source: MIDP 2.0 API (MIDlet life cycle, Display.callSerially).
  * Reliability: certain.
  */
 #include "midp.h"
@@ -83,8 +83,8 @@ int midp_run_midlet(const RtProgram *p)
 	}
 	if (call_life(r[0], "startApp", "()V") == 0) {
 		jl_thread_run_pending();
-		while (!MID(r[0])->destroyed && midp_platform_serial_pending())
-			rt_sleep(0); /* the event thread: a game loop made of callSerially Runnables */
+		for (int ms; !MID(r[0])->destroyed && (ms = midp_platform_waiting_ms()) >= 0;)
+			rt_sleep(ms); /* the event thread: callSerially Runnables, Timer tasks, keys of a List or a Form */
 		if (!MID(r[0])->destroyed)
 			call_life(r[0], "destroyApp", "(Z)V");
 		rc = 0;

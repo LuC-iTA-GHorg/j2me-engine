@@ -57,14 +57,14 @@ jref javax_microedition_lcdui_Image_createImage__Ljava_lang_String_2(jref name)
 	return img;
 }
 
-jref javax_microedition_lcdui_Image_createImage__II(jint w, jint h)
+jref lcd_image_mutable(jint w, jint h, uint32_t argb)
 {
 	if (w <= 0 || h <= 0) {
 		rt_throw_new(&java_lang_IllegalArgumentException__class, "image size");
 		return NULL;
 	}
 	LcdSurface s;
-	if (lcd_surface_alloc(&s, w, h, lcd_cfg.scale, 0xFFFFFFFFu) != 0) {
+	if (lcd_surface_alloc(&s, w, h, lcd_cfg.scale, argb) != 0) {
 		rt_throw_new(&java_lang_OutOfMemoryError__class, "image pixels");
 		return NULL;
 	}
@@ -75,6 +75,8 @@ jref javax_microedition_lcdui_Image_createImage__II(jint w, jint h)
 	IMG(img)->surf = s;
 	return img;
 }
+
+jref javax_microedition_lcdui_Image_createImage__II(jint w, jint h) { return lcd_image_mutable(w, h, 0xFFFFFFFFu); }
 
 jref javax_microedition_lcdui_Image_getGraphics__(jref self)
 {

@@ -10,8 +10,8 @@
  * once, in the caller, as MIDP requires. paint() always gets the same Graphics on the persistent screen surface,
  * reset to the state MIDP defines for a new paint (origin, full clip, black, default font, solid stroke), so
  * what the game does not redraw stays on screen. While a serial Runnable runs, the event thread is busy: a sleep
- * inside it only presents frames (no events, repaints or other serial calls), and the launcher keeps cycling while
- * serial calls are pending (midlet.c).
+ * inside it only presents frames (no events, repaints or other serial calls). The launcher keeps cycling while
+ * serial calls are pending, a Timer is used or a high-level screen is shown (midlet.c).
  * Closing the window calls destroyApp(true) once; a second close, notifyDestroyed or 3 s without the game
  * thread ending exits. Reliability: certain (own design; MIDP 2.0 Canvas and MIDlet life cycle).
  */
@@ -67,6 +67,8 @@ void lcd_service_repaints(void)
 {
 	if (is_canvas(current) && ((struct javax_microedition_lcdui_Canvas *)current)->repaint_needed)
 		paint_now();
+	else if (lcd_high_paint(current, screen_g))
+		painted = 1;
 }
 
 void lcd_set_current(jref d)
@@ -86,6 +88,8 @@ void lcd_set_current(jref d)
 	}
 	if (is_canvas(current))
 		((struct javax_microedition_lcdui_Canvas *)current)->repaint_needed = 1;
+	else
+		lcd_high_show();
 	rt_leave(&F);
 }
 
@@ -94,8 +98,13 @@ jref lcd_current(void) { return current; }
 void lcd_key_event(int type, int key)
 {
 	static const char *const names[] = {NULL, "keyPressed", "keyReleased", "keyRepeated"};
-	if (!is_canvas(current) || type < LCD_EV_PRESS || type > LCD_EV_REPEAT)
+	if (type < LCD_EV_PRESS || type > LCD_EV_REPEAT)
 		return;
+	if (!is_canvas(current)) {
+		if (lcd_high_is(current))
+			lcd_high_key(current, type, key);
+		return;
+	}
 	if (rt_is_assignable(current->cls, &javax_microedition_lcdui_game_GameCanvas__class) &&
 	    ((struct javax_microedition_lcdui_game_GameCanvas *)current)->suppress_keys && lcd_game_action(key) != 0)
 		return; /* MIDP 2.0 GameCanvas(true): game keys reach only getKeyStates */
@@ -183,7 +192,12 @@ void lcd_call_serially(jref r)
 	rt_leave(&F);
 }
 
-int midp_platform_serial_pending(void) { return nserial > 0; }
+int midp_platform_waiting_ms(void)
+{
+	if (nserial > 0)
+		return 0;
+	return jl_timer_used() || lcd_high_is(current) ? 1 : -1;
+}
 
 /* Runs the Runnables queued so far, in order; those they queue run at the next cycle. */
 static void run_serial(void)
@@ -240,6 +254,7 @@ int midp_platform_init(void)
 	rt_root_add(&midlet);
 	rt_root_add(&serial);
 	screen_g = lcd_graphics_new(&lcd_screen, NULL);
+	lcd_list_init();
 	next_hook = rt_set_sleep_hook(sleep_hook);
 	start_ms = rt_time_millis();
 	return 0;

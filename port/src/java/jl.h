@@ -71,6 +71,19 @@ struct java_lang_Integer {
 	jint value;
 };
 
+struct java_util_Timer {
+	struct java_lang_Object super;
+	jint cancelled;
+};
+
+/* java.util.TimerTask: game classes extend it. */
+struct java_util_TimerTask {
+	struct java_lang_Object super;
+	jref timer, next_task; /* its Timer, and the list of scheduled tasks */
+	jlong time, period, last; /* ms: next run, period (0: once), planned time of the last run */
+	jint state, fixed_rate;
+};
+
 #define RT_STR_LEN(s) (((struct java_lang_String *)(s))->length)
 #define RT_STR_CHARS(s) (((struct java_lang_String *)(s))->chars)
 
@@ -136,6 +149,7 @@ void rt_add_sleep_pump(void (*pump)(void));
 void rt_sleep(jlong ms);
 /* Runs the threads started with Thread.start() that have not run yet (cooperative, one at a time). */
 void jl_thread_run_pending(void);
+int jl_timer_used(void);                              /* a task was scheduled on a java.util.Timer (ju_timer.c) */
 void rt_print_utf8(int to_stderr, const char *s);
 
 #endif
