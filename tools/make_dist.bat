@@ -16,6 +16,8 @@ if not exist "%BLD%\%GAME_NAME%.exe" ( echo build\%GAME_NAME%.exe not found: run
 if not exist "%OUT%" mkdir "%OUT%"
 copy /y "%BLD%\%GAME_NAME%.exe" "%OUT%\" >nul || exit /b 1
 if exist "%BLD%\SDL2.dll" copy /y "%BLD%\SDL2.dll" "%OUT%\" >nul
+rem The program opens the first JAR next to it: the one of an earlier build must not stay
+if exist "%OUT%\*.jar" del /q "%OUT%\*.jar"
 copy /y "%BLD%\*.jar" "%OUT%\" >nul
 if exist "%BLD%\*.sf2" copy /y "%BLD%\*.sf2" "%OUT%\" >nul
 (

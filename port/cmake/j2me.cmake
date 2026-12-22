@@ -39,7 +39,18 @@ function(j2me_game_resources target jar version copyright)
         COMMAND j2icon ${args}
         DEPENDS j2icon "${jar}"
         COMMENT "Resources of ${target} from the JAR (icon, version, manifest)" VERBATIM)
-    target_sources(${target} PRIVATE "${rc}")
+    if(MINGW)
+        # windres starts gcc through cmd.exe and does not quote names well: with "(" in the path of the project or of the
+        # tools it fails. So it runs in the folder of the script, with bare names and the gcc of the PATH
+        set(object "${CMAKE_CURRENT_BINARY_DIR}/res/${target}.res.o")
+        set(cpp --preprocessor=gcc --preprocessor-arg=-E --preprocessor-arg=-xc --preprocessor-arg=-DRC_INVOKED)
+        add_custom_command(OUTPUT "${object}"
+            COMMAND ${CMAKE_RC_COMPILER} ${cpp} -O coff ${target}.rc ${target}.res.o
+            WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/res" DEPENDS "${rc}" VERBATIM)
+        target_sources(${target} PRIVATE "${object}")
+    else()
+        target_sources(${target} PRIVATE "${rc}")
+    endif()
     if(MSVC)
         target_link_options(${target} PRIVATE /MANIFEST:NO) # the manifest comes from the resource script
     endif()

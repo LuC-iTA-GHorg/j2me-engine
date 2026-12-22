@@ -44,11 +44,10 @@ game.jar --j2c--> gen/*.c + j2c_game.h + j2c_entry.c --cc--> game.exe <-- j2me_m
   only, as the tests do.
 - `cmake/game/CMakeLists.txt` is the project of one game: it includes the engine with `add_subdirectory` and calls
   `j2me_add_game` (`-DENGINE_PORT -DGAME_NAME -DGAME_GEN -DGAME_OUT`).
-- **Game build.** `build.bat` with `GAME_NAME`, `GAME_JAR` and `GAME_MIDLET` set (a game repository's own
-  `build.bat` sets them) builds `j2c`, translates the JAR into `<GAME_ROOT>/build/gen`, compiles the result with the
-  engine into `<GAME_ROOT>/build/<GAME_NAME>.exe` and puts next to it `SDL2.dll`, the JAR and the SoundFont reduced to the
-  samples of the game (`j2sf2`, [AUDIO.md](AUDIO.md)). Without them it builds the engine alone and runs `port/tests` when
-  a JDK is available. `tools/make_dist.bat` collects these four files into `dist/`.
+- **Game build.** With `GAME_NAME` and `GAME_VERSIONS` set (by a game repository's own `build.bat`) `build.bat` checks the
+  player's JAR ([JAR-CHECK.md](JAR-CHECK.md)), builds `j2c`, translates the JAR into `<GAME_ROOT>/build/gen` and compiles it in `build/game`.
+  Only when all of this worked, `build` gets `<GAME_NAME>.exe`, `<GAME_NAME>.jar` (any other `*.jar` there is deleted), `SDL2.dll`
+  and the reduced SoundFont (`j2sf2`, [AUDIO.md](AUDIO.md)). Without `GAME_NAME` it builds the engine and, with a JDK, runs `port/tests`.
 - **Resources.** The game's files (images, levels, 3D models, sounds) are read from the JAR at run time, through
   `Class.getResourceAsStream` and `rt_resource_bytes`: nothing is extracted to disk and no derived game file is
   stored. The program opens `--jar <path>`, otherwise the first `*.jar` in the folder of its executable
@@ -388,6 +387,7 @@ GC stress loop. The JDK is used only here; the engine and the games never need i
 Two more scripts cover sound, record stores and devices ([AUDIO.md](AUDIO.md), section 7); both write only
 outside the repository (`%TEMP%`, or `-Work`):
 
+- `port/tests/run-jar-tests.ps1`: the check of the player's JAR ([JAR-CHECK.md](JAR-CHECK.md), section 5); no compiler needed.
 - `port/tests/run-native-tests.ps1 [-Cmake <exe>]`: C programs with no Java (SMF reader, sequencer and mixer with a
   synthesizer that counts the notes it gets, `tests/native/fake_synth.c`, record store and file format, M3G loader on
   files built by the test, PNG reader on plain and Adam7 images built by the test); also builds `midirender` (MIDI to WAV).
