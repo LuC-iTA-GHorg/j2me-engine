@@ -32,7 +32,7 @@ static int make_icon(const Zip *z, const char *mf, size_t mfsize, const char *di
 {
 	char entry[256], png_path[1024];
 	size_t len = 0;
-	int w, h, rc = -1, i = 0;
+	int w = 0, h = 0, rc = -1, i = 0;
 	if (manifest_icon(mf, mfsize, entry, sizeof entry) < 0 || zip_find(z, entry) < 0) {
 		fprintf(stderr, "j2icon: the manifest names no icon present in the JAR: no icon\n");
 		return 1;
