@@ -9,9 +9,10 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 include(cmake/warnings.cmake)
 include(cmake/release.cmake)
 
-# The one DEFLATE codec of the engine (RFC 1951): JAR entries for j2c and the runtime, zlib sections and PNG data for
-# the M3G module (src/m3g/CMakeLists.txt defines the same target when it is built alone, as by tools/m3gview).
-add_library(j2me_deflate STATIC src/jar/inflate.c src/jar/deflate.c)
+# What every reader of files shares: the byte helpers (bytes.c) and the one DEFLATE codec of the engine (RFC 1951): JAR
+# entries for j2c and the runtime, zlib sections and PNG data for the M3G module (src/m3g/CMakeLists.txt defines the same
+# target when it is built alone, as by tools/m3gview).
+add_library(j2me_deflate STATIC src/jar/bytes.c src/jar/inflate.c src/jar/deflate.c)
 target_include_directories(j2me_deflate PUBLIC src/jar)
 j2me_warnings(j2me_deflate)
 
@@ -75,8 +76,8 @@ add_library(j2me_rt STATIC
     src/rt/rt_class.c
     src/rt/rt_exc.c
     src/rt/rt_string.c
-    src/rt/rt_platform.c
     src/rt/rt_clock.c
+    src/rt/rt_platform.c
     src/rt/rt_main.c
     src/java/jl_object.c
     src/java/jl_number.c

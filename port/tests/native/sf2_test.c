@@ -4,7 +4,7 @@
  * here. Usage: sf2_test <folder for the two .sf2 files>. Reliability: certain.
  */
 #include "check.h"
-#include "inflate.h"
+#include "bytes.h"
 #include "j2sf2.h"
 #include "sf2_builder.h"
 #include "smf_builder.h"

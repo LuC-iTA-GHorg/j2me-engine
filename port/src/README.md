@@ -7,7 +7,7 @@ The architecture and the native ABI are described in [docs/ENGINE.md](../../docs
 |---|---|
 | `rt/` | core: object and class layout (`rt.h`), Java arithmetic (`rt_ops.h`), GC, classes and dispatch, exceptions, strings, clock, startup |
 | `java/` | `java.lang` (Object, String, StringBuffer, Integer, Math, System, Thread, exceptions…), `java.util`, `java.io` |
-| `jar/` | ZIP reader, manifest and the one raw DEFLATE decoder and encoder of the engine (`j2me_deflate`: translator, runtime, M3G module) |
+| `jar/` | byte helpers (`bytes.h`), ZIP reader, manifest, the one raw DEFLATE decoder and encoder (`j2me_deflate`: translator, runtime, M3G module) |
 | `midp/` | MIDlet lifecycle |
 | `m3gbind/` | `javax.microedition.m3g` on the M3G module: wrappers under the GC, `Graphics3D`, `Loader` ([docs/M3G.md](../../docs/M3G.md)) |
 | `lcdui/` | lcdui on SDL2: window, loop, keys, Graphics, Image, Font, HD images ([docs/LCDUI.md](../../docs/LCDUI.md)) |

@@ -12,9 +12,9 @@
  * module. Reliability: certain.
  */
 #include "lcdui.h"
+#include "bytes.h"
 #include "m3g.h"
 #include "m3g_png.h"
-#include "../jar/inflate.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,8 +26,6 @@ static PngId *ids;
 static int nids, ids_ready;
 static const uint8_t png_sig[8] = {0x89, 'P', 'N', 'G', 13, 10, 26, 10};
 
-static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
-
 /* Length of the PNG stream at p (signature to the end of IEND), or 0 if it is not a complete PNG. */
 static size_t png_length(const uint8_t *p, size_t avail)
 {
@@ -35,7 +33,7 @@ static size_t png_length(const uint8_t *p, size_t avail)
 	if (avail < 8 || memcmp(p, png_sig, 8) != 0)
 		return 0;
 	while (at + 12 <= avail) {
-		uint32_t n = be32(p + at);
+		uint32_t n = rd_be32(p + at);
 		if (n > avail - at - 12)
 			return 0;
 		int end = memcmp(p + at + 4, "IEND", 4) == 0;

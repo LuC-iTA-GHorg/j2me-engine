@@ -5,6 +5,7 @@
  * played one after the other. Source: "Standard MIDI Files 1.0". Reliability: certain.
  */
 #include "smf.h"
+#include "bytes.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -45,7 +46,6 @@ static int push(Reader *r, Raw ev)
 }
 
 static uint32_t be16(const uint8_t *p) { return (uint32_t)p[0] << 8 | p[1]; }
-static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
 
 /* Variable-length quantity (at most 4 bytes); -1 when the track ends inside it. */
 static int64_t read_vlq(Cursor *c)
@@ -181,7 +181,7 @@ static int read_header(const uint8_t *data, size_t size, Timebase *tb, int *form
 {
 	if (size < 14 || memcmp(data, "MThd", 4) != 0)
 		return *err = "not a Standard MIDI File", -1;
-	uint32_t hlen = be32(data + 4);
+	uint32_t hlen = rd_be32(data + 4);
 	if (hlen < 6 || hlen > size - 8)
 		return *err = "bad header length", -1;
 	*format = (int)be16(data + 8);
@@ -217,7 +217,7 @@ int smf_parse(const uint8_t *data, size_t size, SmfSong *out, const char **err)
 	uint64_t base = 0;
 	int tracks = 0;
 	while (size - pos >= 8) {
-		uint32_t len = be32(data + pos + 4);
+		uint32_t len = rd_be32(data + pos + 4);
 		int is_track = memcmp(data + pos, "MTrk", 4) == 0;
 		size_t avail = size - pos - 8;
 		Cursor c = {data + pos + 8, data + pos + 8 + (len < avail ? len : avail)};

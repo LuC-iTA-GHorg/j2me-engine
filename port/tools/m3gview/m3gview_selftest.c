@@ -10,22 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bytes.h"
 #include "m3g_zlib.h"
 #include "m3gview.h"
 #include "m3g_renderer.h"
-
-static void put32(uint8_t *p, uint32_t v)
-{
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
-    p[2] = (uint8_t)(v >> 16);
-    p[3] = (uint8_t)(v >> 24);
-}
-
-static uint32_t get32(const uint8_t *p)
-{
-    return p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
 
 /* Rebuilds `data` with its last section (the scene objects) compressed as a zlib section. The size and checksum fields of
  * the header section are patched to match the new file size. */
@@ -36,22 +24,22 @@ static uint8_t *recompress(const uint8_t *data, size_t size, size_t *out_size)
     uint8_t *z, *out;
     while (pos < size) {
         last = pos;
-        pos += get32(data + pos + 1);
+        pos += rd_le32(data + pos + 1);
     }
-    ulen = get32(data + last + 5);
+    ulen = rd_le32(data + last + 5);
     z = m3g_zlib_compress(data + last + 9, ulen, &zlen);
     if (!z) return NULL;
     new_total = 13 + zlen;
     out = (uint8_t *)malloc(last + new_total);
     memcpy(out, data, last);
     out[last] = 1;
-    put32(out + last + 1, (uint32_t)new_total);
-    put32(out + last + 5, ulen);
+    wr_le32(out + last + 1, (uint32_t)new_total);
+    wr_le32(out + last + 5, ulen);
     memcpy(out + last + 9, z, zlen);
-    put32(out + last + new_total - 4, m3g_adler32(1, out + last, new_total - 4));
-    s0 = get32(out + 13);                                   /* header section: total file size at offset 29 */
-    put32(out + 29, (uint32_t)(last + new_total));
-    put32(out + 12 + s0 - 4, m3g_adler32(1, out + 12, s0 - 4));
+    wr_le32(out + last + new_total - 4, m3g_adler32(1, out + last, new_total - 4));
+    s0 = rd_le32(out + 13);                                   /* header section: total file size at offset 29 */
+    wr_le32(out + 29, (uint32_t)(last + new_total));
+    wr_le32(out + 12 + s0 - 4, m3g_adler32(1, out + 12, s0 - 4));
     *out_size = last + new_total;
     free(z);
     return out;

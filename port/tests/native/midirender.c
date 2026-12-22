@@ -8,6 +8,7 @@
  */
 #include "mixer.h"
 #include "audio.h"
+#include "bytes.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -33,23 +34,6 @@ static void wav_header(FILE *f, unsigned frames)
 	put16(f, 16);
 	fwrite("data", 1, 4, f);
 	put32(f, frames * 4);
-}
-
-static uint8_t *read_file(const char *path, size_t *size)
-{
-	FILE *f = fopen(path, "rb");
-	if (!f)
-		return NULL;
-	fseek(f, 0, SEEK_END);
-	*size = (size_t)ftell(f);
-	fseek(f, 0, SEEK_SET);
-	uint8_t *buf = malloc(*size + 1);
-	if (buf && fread(buf, 1, *size, f) != *size) {
-		free(buf);
-		buf = NULL;
-	}
-	fclose(f);
-	return buf;
 }
 
 typedef struct {
@@ -109,7 +93,7 @@ int main(int argc, char **argv)
 	if (parse_options(argc, argv, &o) != 0)
 		return 2;
 	size_t size;
-	uint8_t *data = read_file(o.in, &size);
+	uint8_t *data = read_file_bytes(o.in, &size);
 	SmfSong song;
 	const char *err = NULL;
 	if (!data || smf_parse(data, size, &song, &err) != 0) {

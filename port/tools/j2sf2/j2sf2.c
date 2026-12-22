@@ -5,6 +5,7 @@
  * output is the whole SoundFont: larger, never silent. Reliability: certain.
  */
 #include "j2sf2.h"
+#include "bytes.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,7 +36,7 @@ int main(int argc, char **argv)
 		return 1;
 	int rc = jar_songs_read(&z, &songs);
 	zip_close(&z);
-	uint8_t *font = rc == 0 ? zip_read_file(argv[2], &size) : NULL;
+	uint8_t *font = rc == 0 ? read_file_bytes(argv[2], &size) : NULL;
 	if (!font) {
 		fprintf(stderr, "j2sf2: cannot read %s\n", rc == 0 ? argv[2] : argv[1]);
 		jar_songs_free(&songs);

@@ -4,24 +4,23 @@
  * skipped: the player of the engine reads with the same smf.c and would refuse it too. Reliability: certain.
  */
 #include "j2sf2.h"
+#include "bytes.h"
 
 #include <stdlib.h>
 #include <string.h>
-
-static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
 
 /* Length of the MIDI file at the start of p: the header and the chunks up to the last track it announces, plus any
  * track that follows (smf.c plays those as well). */
 static size_t midi_length(const uint8_t *p, size_t size)
 {
-	size_t at = 8 + (size_t)be32(p + 4);
+	size_t at = 8 + (size_t)rd_be32(p + 4);
 	int tracks = p[10] << 8 | p[11];
 	while (at < size && size - at >= 8) {
 		int is_track = memcmp(p + at, "MTrk", 4) == 0;
 		if (!is_track && tracks <= 0)
 			break;
 		tracks -= is_track;
-		at += 8 + (size_t)be32(p + at + 4);
+		at += 8 + (size_t)rd_be32(p + at + 4);
 	}
 	return at < size ? at : size;
 }

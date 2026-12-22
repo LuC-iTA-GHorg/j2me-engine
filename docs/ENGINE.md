@@ -9,7 +9,7 @@ class such as `javax/microedition/lcdui/Graphics`.
 | Layer | Folder | What it does |
 |---|---|---|
 | Translator `j2c` | `port/tools/j2c/` | reads the classes of a JAR, writes one C file per class plus a header and an entry file |
-| JAR reader | `port/src/jar/` | ZIP directory and an own raw-inflate decoder (RFC 1951); used by `j2c` and at run time for resources |
+| JAR reader | `port/src/jar/` | byte helpers, ZIP directory and an own raw-inflate decoder (RFC 1951); used by `j2c` and at run time for resources |
 | Core runtime | `port/src/rt/` | objects, arrays, classes, GC, exceptions, dispatch, Java arithmetic, startup |
 | Java library | `port/src/java/` | `java.lang`, `java.util`, `java.io` implemented in C |
 | MIDP | `port/src/midp/` | MIDlet lifecycle |

@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bytes.h"
 #include "m3g_zlib.h"
 
 typedef struct {
@@ -18,11 +19,6 @@ typedef struct {
     uint8_t pal[256][4];
     int npal;
 } PngInfo;
-
-static uint32_t be32(const uint8_t *p)
-{
-    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
-}
 
 static int paeth(int a, int b, int c)
 {
@@ -86,14 +82,14 @@ static int read_chunks(const uint8_t *data, size_t len, PngInfo *pi, uint8_t **i
     *idat = NULL;
     *idat_len = 0;
     while (pos + 12 <= len) {
-        uint32_t clen = be32(data + pos);
+        uint32_t clen = rd_be32(data + pos);
         const uint8_t *type = data + pos + 4, *body = data + pos + 8;
         if (clen > len - pos - 12) {
             return -1;
         }
         if (!memcmp(type, "IHDR", 4) && clen >= 13) {
-            pi->w = be32(body);
-            pi->h = be32(body + 4);
+            pi->w = rd_be32(body);
+            pi->h = rd_be32(body + 4);
             pi->depth = body[8];
             pi->ctype = body[9];
             pi->interlace = body[12];
@@ -205,42 +201,10 @@ uint8_t *m3g_png_decode(const uint8_t *data, size_t len, int *w, int *h)
 
 uint8_t *m3g_png_load_file(const char *path, int *w, int *h)
 {
-    FILE *f = fopen(path, "rb");
-    uint8_t *buf, *img;
-    long n;
-    if (!f) {
-        return NULL;
-    }
-    fseek(f, 0, SEEK_END);
-    n = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    buf = (uint8_t *)malloc(n > 0 ? (size_t)n : 1);
-    if (!buf || n <= 0 || fread(buf, 1, (size_t)n, f) != (size_t)n) {
-        free(buf);
-        fclose(f);
-        return NULL;
-    }
-    fclose(f);
-    img = m3g_png_decode(buf, (size_t)n, w, h);
+    size_t n = 0;
+    uint8_t *buf = read_file_bytes(path, &n), *img = buf ? m3g_png_decode(buf, n, w, h) : NULL;
     free(buf);
     return img;
-}
-
-static uint32_t crc32_update(uint32_t crc, const uint8_t *p, size_t n)
-{
-    static uint32_t table[256];
-    size_t i;
-    if (!table[1]) {
-        uint32_t k, j;
-        for (k = 0; k < 256; k++) {
-            uint32_t c = k;
-            for (j = 0; j < 8; j++) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
-            table[k] = c;
-        }
-    }
-    crc = ~crc;
-    for (i = 0; i < n; i++) crc = table[(crc ^ p[i]) & 0xFF] ^ (crc >> 8);
-    return ~crc;
 }
 
 static uint8_t *put32(uint8_t *o, uint32_t v)
@@ -251,11 +215,10 @@ static uint8_t *put32(uint8_t *o, uint32_t v)
 
 static uint8_t *put_chunk(uint8_t *o, const char *type, const uint8_t *body, size_t n)
 {
-    uint32_t crc = crc32_update(0, (const uint8_t *)type, 4);
     o = put32(o, (uint32_t)n);
     memcpy(o, type, 4);
     if (n) memcpy(o + 4, body, n);
-    return put32(o + 4 + n, n ? crc32_update(crc, body, n) : crc);
+    return put32(o + 4 + n, crc32_zip(o, 4 + n)); /* the CRC covers type and body */
 }
 
 uint8_t *m3g_png_encode(const uint8_t *rgba, int w, int h, size_t *len)
